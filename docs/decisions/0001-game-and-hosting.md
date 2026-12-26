@@ -22,4 +22,4 @@ Free movement with pixel collisions would follow the visible edges more closely 
 
 ## Consequences
 
-The simulation runs in local tests without a browser. Changes to the painting require a separate check of the route graph and touch targets. Reloading the page loses the current attempt. The maze and room share one snack count until replay.
+The simulation runs in local tests without a browser. Changes to the painting require a separate check of the route graph and touch targets. Reloading the page loses the current attempt. The [saved progress decision](0002-saved-progress.md) supersedes the original per-attempt snack count and chest ending.

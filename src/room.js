@@ -1,4 +1,4 @@
-import { counters, halo, star, worm } from './art.js'
+import { counters, halo, snack, star, worm } from './art.js'
 import { width, height } from './quest.js'
 
 const {sin,cos,PI} = Math
@@ -9,7 +9,7 @@ const visitor = {
   trail:Array.from({length:70},(_,i)=>({x:-i*2,y:21*(1-Math.exp(-i/7))})),
 }
 
-function header(c, garden, game) {
+export function header(c, garden, game, label='Level 2') {
   c.save()
   c.beginPath()
   c.roundRect(4,0,1665,85,42)
@@ -26,8 +26,33 @@ function header(c, garden, game) {
   c.font='700 42px Fredoka, sans-serif'
   c.textAlign='center'
   c.textBaseline='middle'
-  c.fillText('Level 2',836,39)
+  c.fillText(label,836,39)
   counters(c,game)
+  c.restore()
+}
+
+export function trophy(c,progress,x,y,t) {
+  c.save()
+  c.translate(x,y)
+  c.lineWidth=5
+  c.strokeStyle='#71360c'
+  c.fillStyle=progress.golden?'#ffe481':'#ffedc1'
+  c.beginPath()
+  c.roundRect(-235,-46,470,92,46)
+  c.fill()
+  c.stroke()
+  c.fillStyle='#63290b'
+  c.font='700 35px Fredoka, sans-serif'
+  c.textBaseline='middle'
+  c.textAlign='center'
+  const label=progress.golden?'Golden Apple!':'Golden Apple  '+progress.count+' / '+progress.total
+  c.fillText(label,39,-1,350)
+  snack(c,'gold',-178,3,1.18,true)
+  if (progress.golden) {
+    c.globalCompositeOperation='lighter'
+    glitter(c,-209,-16,13+5*sin(4*t))
+    glitter(c,-148,23,10-5*sin(4*t))
+  }
   c.restore()
 }
 
@@ -135,7 +160,8 @@ export function drawRoom(c,game,garden,opened) {
   visitor.state=leap>.2?'won':'visiting'
   worm(c,visitor,now)
   c.restore()
-  if (age>=1.3) bubble(c,426,478,'You did it, Jack!',435)
+  if (age>=1.3) bubble(c,426,478,game.discovery?'A treasure map!':'Welcome home!',445)
+  trophy(c,game.progress,385,857,now)
 
   if (motion && age>=0 && age<.84) {
     const burst=age<.22 ? age/.22 : 1-(age-.22)/.62

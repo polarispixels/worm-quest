@@ -4,6 +4,18 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
+### Added
+
+- A treasure map beside the crown in the chest. Tap a landmark or steer the worm between the garden and Home and press Enter to visit.
+- A Golden Apple for finding all 11 garden snacks, with progress shown in Pause, at Home and on the map.
+
+### Changed
+
+- Each snack counts once. Catches, nets, retries and replays keep the collection. The browser saves it on this device along with Home and map access.
+- Once reached, Home becomes the starting point for return visits. The door still opens at any snack count.
+
 ## [0.3.0] - 2026-12-26
 
 ### Changed
@@ -37,7 +49,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Arrow keys, WASD, swipe and on-screen controls, pause, retry and a win screen at HOME.
 - Automated tests and a GitHub Pages build.
 
-[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/polarispixels/worm-quest/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/polarispixels/worm-quest/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/polarispixels/worm-quest/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/polarispixels/worm-quest/compare/v0.1.0...v0.2.0

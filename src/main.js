@@ -3,10 +3,13 @@ import '@fontsource/fredoka/latin-600.css'
 import '@fontsource/fredoka/latin-700.css'
 import './style.css'
 import { Quest, width, height } from './quest.js'
-import { draw, snack, tunnels } from './art.js'
+import { Progress } from './progress.js'
+import { Travel, drawMap } from './map.js'
+import { draw, snack, star, tunnels } from './art.js'
 import { drawRoom } from './room.js'
 
 const el = id => document.getElementById(id)
+const places = [...document.querySelectorAll('[data-place]')]
 const pad = [...document.querySelectorAll('[data-dir]')]
 const keys = {
   ArrowUp:'up',ArrowRight:'right',ArrowDown:'down',ArrowLeft:'left',
@@ -17,22 +20,32 @@ const snackCount = g => g.apples+(g.apples===1?' apple, ':' apples, ')+
 const endings = {
   net:['In the net!', 'Try another tunnel around the ropes.'],
   caught:['Beetle catch!', 'Duck into a hole to hide from beetles.'],
-  paused:['Taking a break', 'Find HOME. Each apple earns a bean. At a wall, turn or go back.'],
+  award:['Golden Apple!', 'You found every snack in the garden!'],
 }
 const badge = document.createElement('canvas')
 badge.width=165
 badge.height=100
 const badgeContext=badge.getContext('2d')
 badgeContext.lineCap='round'
-snack(badgeContext,'apple',50,54,1.42,true)
-snack(badgeContext,'bean',122,60,1.47,true)
+function drawBadge(award) {
+  badgeContext.clearRect(0,0,165,100)
+  if (award) {
+    snack(badgeContext,'gold',82,55,1.54,true)
+    star(badgeContext,26,34,17,'#ffac03')
+    star(badgeContext,140,58,15,'#ffac03')
+    star(badgeContext,125,22,9,'#ffbe14')
+  } else {
+    snack(badgeContext,'apple',50,54,1.42,true)
+    snack(badgeContext,'bean',122,60,1.47,true)
+  }
+}
 el('badge').append(badge)
 
 class Garden extends Scene {
   constructor() { super('garden') }
   preload() {
     this.load.setPath(import.meta.env.BASE_URL)
-    for (const name of ['garden','burrow','treasure']) this.load.image(name,name+'.png')
+    for (const name of ['garden','burrow','treasure','map']) this.load.image(name,name+'.png')
   }
 
   create() {
@@ -47,58 +60,104 @@ class Garden extends Scene {
     this.ctx=canvas.getContext('2d')
     this.textures.addCanvas('actors',canvas)
     this.add.image(0,0,'actors').setOrigin(0)
-    this.reset()
+    let storage
+    try { storage=window.localStorage } catch { /* Private browsing may block access. */ }
+    this.progress=new Progress(storage)
+    this.reset(this.progress.home)
     this.bindControls()
   }
 
-  reset() {
-    this.quest=new Quest()
+  reset(home=false) {
+    this.travel=null
+    this.progress.read()
+    this.quest=new Quest(this.progress)
+    if (home) this.quest.visitHome()
     this.fx=[]
+    el('status').textContent='Level 1. '+snackCount(this.quest)+'. Use arrows, swipe, or tap a direction to start. Reach HOME.'
     this.panel()
-    el('status').textContent='Level 1. Use arrows, swipe, or tap a direction to start. Reach HOME.'
+  }
+
+  toggleMap() {
+    if (this.travel) {
+      this.travel=null
+    } else if (this.progress.map && el('shade').hidden && this.quest.state!=='opening') {
+      this.travel=new Travel(this.quest.level)
+      this.choose(this.quest.level)
+    } else return
+    this.panel()
+  }
+
+  choose(level,enter=false) {
+    this.travel.choose(level,enter)
+    for (const btn of places) btn.setAttribute('aria-pressed',Number(btn.dataset.place)===level)
+    el('status').textContent=(level===1?'Garden':'Home')+'. Press Enter to visit. '+this.rewardText()
+  }
+
+  rewardText() {
+    const p=this.progress
+    return p.golden?'Golden Apple earned!':p.count+' of '+p.total+' snacks for the Golden Apple.'
   }
 
   panel() {
     const g=this.quest
     const paused=g.state==='paused'
+    const award=g.state==='award'
+    const map=!!this.travel
     const inside=g.level===2
-    const label='Worm Quest • Level '+g.level
+    const label='Worm Quest • '+(map?'Treasure map':'Level '+g.level)
     document.title=label
     el('board').setAttribute('aria-label',label)
-    el('board').classList.toggle('inside',inside)
-    el('pad').hidden=inside
-    el('chest').hidden=g.state!=='room'
-    el('replay').hidden=g.state!=='treasure'
-    this.tunnel.setVisible(!inside)
-    if (!inside) this.background.setTexture('garden')
-    if (g.state==='room') {
+    el('board').classList.toggle('inside',inside || map)
+    el('pad').hidden=inside || map
+    el('chest').hidden=map || !['room','treasure'].includes(g.state)
+    el('chest').setAttribute('aria-label',g.state==='room'?'Open treasure chest':'Show treasure again')
+    el('replay').hidden=el('scroll').hidden=map || g.state!=='treasure'
+    el('map').hidden=map || !this.progress.map || (inside && g.state!=='treasure')
+    el('map').textContent=inside?'Treasure map':'Map'
+    el('places').hidden=!map
+    el('pause').classList.toggle('close',map)
+    el('pause').textContent=map?'×':''
+    el('pause').setAttribute('aria-label',map?'Close map':'Pause')
+    this.tunnel.setVisible(!inside && !map)
+    if (map) this.background.setTexture('map')
+    else if (!inside) this.background.setTexture('garden')
+    else if (g.state==='room') {
       el('status').textContent='Level 2. Welcome home! '+snackCount(g)+
         '. Tap the treasure chest or press Enter to open it.'
     } else if (g.state==='treasure') {
-      el('status').textContent='You found the crown, Jack! Press Enter to play again.'
+      el('status').textContent='Level 2. '+snackCount(g)+'. You found the crown and map! Press Enter for the map. '+this.rewardText()
     }
-    const info=paused && inside
-      ? ['Taking a break',g.openedAt===null?'Tap the chest or press Enter to see what’s inside.':'You found the treasure!']
-      : endings[g.state]
+    const hint=inside ? (this.progress.map?'Choose the map or play again.':'Tap the chest to open it.')
+      : 'Find HOME. Each apple earns a bean.'
+    const info=paused?['Taking a break',hint+' '+this.rewardText()]:endings[g.state]
     el('shade').hidden=!info
     el('board').inert=!!info
     if(!info) {
       document.activeElement.blur()
       return
     }
+    drawBadge(award)
+    el('card').classList.toggle('award',award)
     el('title').textContent=info[0]
-    el('message').textContent=info[1]
-    el('action').textContent=paused?'Resume':'Try again'
+    el('message').textContent=info[1]+(this.progress.storage?'':' Progress lasts only in this tab.')
+    el('action').textContent=award?'Keep going':paused?'Resume':'Try again'
     el('reset').hidden=!paused
+    el('home').hidden=inside || !this.progress.home
     el('action').focus({preventScroll:true})
   }
 
   pause() {
+    if (this.travel) return this.toggleMap()
     this.quest.pause()
     this.panel()
   }
 
   steer(dir) {
+    if (this.travel) {
+      document.activeElement.blur()
+      this.choose(dir==='left'||dir==='up'?1:2)
+      return
+    }
     if (!el('shade').hidden || this.quest.level===2) return
     this.quest.steer(dir)
     if(this.feedback) this.feedback.remove()
@@ -108,12 +167,20 @@ class Garden extends Scene {
 
   bindControls() {
     el('chest').onclick=()=>{
-      this.quest.openChest()
+      this.quest.openChest(true)
       this.panel()
     }
+    for (const btn of places) btn.onclick=()=>this.choose(Number(btn.dataset.place),true)
+    el('map').onclick=el('scroll').onclick=()=>this.toggleMap()
+    el('home').onclick=()=>this.reset(true)
     el('replay').onclick=()=>this.reset()
     el('pause').onclick=()=>this.pause()
-    el('action').onclick=()=>this.quest.state==='paused'?this.pause():this.reset()
+    el('action').onclick=()=>{
+      if (this.quest.state==='paused') return this.pause()
+      if (this.quest.state!=='award') return this.reset()
+      this.quest.continueRun()
+      this.panel()
+    }
     el('reset').onclick=()=>this.reset()
     for(const btn of pad) {
       btn.onpointerdown=e=>{
@@ -143,25 +210,42 @@ class Garden extends Scene {
         e.preventDefault()
         this.steer(keys[e.code])
       } else if(['KeyP','Escape'].includes(e.code)) this.pause()
-      else if(e.code==='KeyR' && !el('shade').hidden) this.reset()
+      else if(e.code==='KeyM') this.toggleMap()
+      else if(e.code==='KeyR' && (!el('shade').hidden || this.quest.state==='treasure') && !this.travel) this.reset()
       else if(['Space','Enter'].includes(e.code) && document.activeElement.tagName!=='BUTTON') {
         e.preventDefault()
         if(!el('shade').hidden) el('action').click()
+        else if(this.travel) this.choose(this.travel.level,true)
         else if(this.quest.state==='room') el('chest').click()
-        else if(this.quest.state==='treasure') this.reset()
+        else if(this.quest.state==='treasure') this.toggleMap()
         else if(this.quest.level===1) this.pause()
       }
     })
     this.game.events.on('blur',()=>{
-      if(['running','hidden'].includes(this.quest.state)) this.pause()
+      if(!this.travel && ['running','hidden'].includes(this.quest.state)) this.pause()
     })
   }
 
   update(_,ms) {
     const g=this.quest
+    const dt=Math.min(ms,80)/1000
+    if (this.travel) {
+      if (this.travel.tick(dt)) {
+        if (this.travel.level===g.level) this.toggleMap()
+        else this.reset(this.travel.level===2)
+      } else {
+        drawMap(this.ctx,g,this.garden,this.travel)
+        return
+      }
+    }
+    this.play(this.quest,dt)
+  }
+
+  play(g,dt) {
     const before=g.state
-    g.tick(Math.min(ms,80)/1000)
-    if(g.state!==before) this.panel()
+    const hadMap=this.progress.map
+    g.tick(dt)
+    if(g.state!==before || hadMap!==this.progress.map) this.panel()
     for(const event of g.events) {
       if(event==='apple'||event==='bean') {
         this.fx.push({...g.pos,time:g.time})

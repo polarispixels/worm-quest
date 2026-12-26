@@ -44,16 +44,19 @@ export function snack(c,type,x,y,s=1,hud=false) {
   c.translate(x,y)
   c.scale(s,s)
   if (!hud) shadow(c,34,9,type==='bean'?18:27)
-  if (type==='apple') {
+  if (type==='apple' || type==='gold') {
+    const gold=type==='gold'
     shape(c,'M0 -17 C-24 -34 -39 -4 -22 18 Q-13 30 0 24 Q14 31 24 14 C38 -10 19 -30 0 -17Z',
-      fade(c,-21,25,'#ff7444','#f4402b','#c6211f'),'#67130c',2.6)
-    shape(c,'M-18 18 Q14 25 25 -5 Q27 12 10 22 Q2 23 -1 21 Q-12 23 -18 18','#af17176b')
+      gold ? fade(c,-21,25,'#fff795','#ffdf2e','#ffb409','#f08603')
+        : fade(c,-21,25,'#ff7444','#f4402b','#c6211f'),gold?'#8f3a04':'#67130c',2.6)
+    shape(c,'M-18 18 Q14 25 25 -5 Q27 12 10 22 Q2 23 -1 21 Q-12 23 -18 18',gold?'#db670559':'#af17176b')
     shape(c,'M-6 -15 Q0 -10 7 -16',null,'#ae2012',2)
     shape(c,'M0 -14 Q0 -26 -6 -29 Q-6 -35 0 -32 Q5 -28 3 -15Z','#91522a',ink)
     shape(c,'M3 -19 Q5 -36 25 -31 Q20 -15 3 -19Z',fade(c,-34,-17,'#c4e433','#76a31d','#50760e'),'#483406',2)
     shape(c,'M5 -20 Q13 -28 20 -28',null,'#516e13',1.6)
     oval(c,-15,-9,4,6,'#fff3ce',null,0,.65)
     oval(c,-21,-1,1.6,1.6,'#ffc482')
+    if (gold) star(c,7,4,14,'#fffddd')
   } else {
     shape(c,'M-15 -5 C4 -5 1 -22 16 -19 C36 -15 19 18 -6 17 C-28 17 -30 -4 -15 -5Z',
       fade(c,-19,16,'#ffdd31','#ffe24b','#ffc022','#d88508'),'#8e4005',2.6)

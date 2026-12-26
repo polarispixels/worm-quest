@@ -1,3 +1,5 @@
+import { garden, Progress } from './progress.js'
+
 // World coordinates follow the centre lines of the painted 1672 × 941 garden.
 export const width = 1672, height = 941
 export const directions = { left: [-1,0], right: [1,0], up: [0,-1], down: [0,1] }
@@ -44,17 +46,13 @@ connect('hideTurn burrow')
 
 export const holes = ['nest','burrow']
 export const nets = [{x:1180,y:389}, {x:682,y:822}]
-const snacks = [
-  ['apple',273,301], ['apple',964,327], ['apple',628,686],
-  ['bean',262,441], ['bean',656,330], ['bean',835,454], ['bean',1453,457],
-  ['bean',398,817], ['bean',972,821], ['bean',1560,739], ['bean',1119,575],
-]
 function beetle(x,y,min,max,pace) { return {x,y,min,max,pace,dir:-1} }
 const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y)
 const point = ({x,y}) => ({x,y})
 
 export class Quest {
-  constructor() {
+  constructor(progress=new Progress()) {
+    this.progress = progress
     this.state = 'ready'
     this.at = maze.start
     this.pos = point(this.at)
@@ -64,12 +62,27 @@ export class Quest {
     this.level = 1
     this.enteredAt = null
     this.openedAt = null
-    this.apples = 0
-    this.beans = 0
-    this.snacks = snacks.map(([kind,x,y]) => ({kind,x,y}))
+    this.snacks = garden.map(s=>({...s,get eaten() { return progress.collected.has(s.id) }}))
     this.bugs = [beetle(655,194,452,841,77),beetle(1210,821,906,1415,87)]
     this.trail = Array.from({length:81}, (_,i)=>({x:this.pos.x-2*i,y:this.pos.y}))
     this.events = []
+  }
+
+  get apples() { return this.snacks.filter(s=>s.eaten && s.kind==='apple').length }
+  // Every pickup is worth one bean, including each apple.
+  get beans() { return this.progress.count }
+
+  continueRun() {
+    if (this.state==='award') this.state='running'
+  }
+
+  visitHome() {
+    if (!this.progress.home) return
+    this.queue = null
+    this.level = 2
+    this.state = this.progress.map ? 'treasure' : 'room'
+    this.enteredAt = this.time
+    this.openedAt = this.progress.map ? this.time-3 : null
   }
 
   pause() {
@@ -80,8 +93,10 @@ export class Quest {
     }
   }
 
-  openChest() {
-    if (this.state !== 'room') return
+  openChest(replay=false) {
+    if (this.state !== 'room' && !(replay && this.state==='treasure')) return
+    this.discovery = !this.progress.map
+    this.progress.unlockMap()
     this.openedAt = this.time
     this.state = 'opening'
   }
@@ -132,10 +147,8 @@ export class Quest {
     this.to = null
     const {id,ways} = this.at
     if (id === 'home') {
-      this.queue = null
-      this.level = 2
-      this.state = 'room'
-      this.enteredAt = this.time
+      this.progress.unlockHome()
+      this.visitHome()
       return
     }
     if (holes.includes(id)) {
@@ -160,7 +173,7 @@ export class Quest {
   }
 
   advance(dt) {
-    if (['paused','net','caught'].includes(this.state)) return
+    if (['paused','net','caught','award'].includes(this.state)) return
     this.time += dt
     if (this.level === 2) {
       if (this.state === 'opening' && this.time-this.openedAt >= 1.3) {
@@ -195,10 +208,9 @@ export class Quest {
       return this.finish('net')
     for (const snack of this.snacks) {
       if (snack.eaten || dist(p,snack) > 36) continue
-      snack.eaten = true
-      if (snack.kind === 'apple') this.apples++
-      this.beans++
+      if (!this.progress.collect(snack.id)) continue
       this.events.push(snack.kind)
+      if (this.progress.golden) this.finish('award')
     }
   }
 

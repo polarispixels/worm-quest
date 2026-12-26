@@ -20,3 +20,11 @@ MAIN STAR: One HUGE irresistibly inviting CLOSED treasure chest, facing straight
 ### Open chest
 
 Use case: precise-object-edit. Image 1 is the exact edit target, game animation final frame. Open ONLY the treasure chest, retaining this exact same room, camera angle, scale, light and composition. Keep the front panel of the chest with the gold star lock, the bottom and sides and its position exactly identical. Flip back its curved lid into an upright open position on its back hinges, with dark crimson velvet interior, so there is room for a HEAPING mound of shiny gold coins, several BIG faceted cartoon gemstones (ruby red, bright turquoise, emerald, violet) and a pearl strand spilling out the right edge. A little gold crown inset with ruby, sapphire and emerald jewels sits tilted atop the glittering gold heap inside as a special prize. A few coins and gems on the rug at its feet. Golden light emanating from inside chest, magical sparkles rising. Make the revealed treasure really exciting, rich, beautiful, joyfully luminous and the clear focal point! Keep all treasures in and near the chest. Leave the bare floor on the left free. No text or characters. Keep everything else exactly the same pixel for pixel, including location of the window, leaf bed, rug and lamps. 16:9 same frame dimensions.
+
+## Treasure map
+
+The built-in image generation tool used `public/garden.png` and `public/burrow.png` as style references for `public/map.png`. The game adds the dotted trail, traveling worm, destination labels and Golden Apple in code.
+
+### Map art direction
+
+Create a 16:9 overhead view of a honey cream parchment scroll on the warm wood table inside the burrow. Give it rolled edges, acorns, a brass compass with a ruby needle and tiny sepia drawings of hills and clouds. Paint two pop-up landmarks in warm golden light. On the left, illustrate the mossy garden maze with an apple, daisies and mushrooms. On the right, show a leafy burrow with a round wooden door, lantern and glowing window. Leave room between the landmarks for the trail, above for the title bar and below for controls. Omit text, characters and paths between locations.
