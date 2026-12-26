@@ -15,10 +15,9 @@ const keys = {
 const snackCount = g => g.apples+(g.apples===1?' apple, ':' apples, ')+
   g.beans+(g.beans===1?' bean':' beans')
 const endings = {
-  wall:['Oops, a wall!', 'Turn a little earlier at the corner.'],
   net:['In the net!', 'Try another tunnel around the ropes.'],
   caught:['Beetle catch!', 'Duck into a hole to hide from beetles.'],
-  paused:['Taking a break', 'Find HOME. Each apple earns a bean. Steer early to turn at the next opening.'],
+  paused:['Taking a break', 'Find HOME. Each apple earns a bean. At a wall, turn or go back.'],
 }
 const badge = document.createElement('canvas')
 badge.width=165

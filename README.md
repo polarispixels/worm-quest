@@ -4,7 +4,7 @@ A garden maze and a treasure room built in JavaScript with Phaser 4 and Vite. Gu
 
 ## Status
 
-**Version** v0.2.1
+**Version** v0.3.0
 
 **Live** [Play Worm Quest](https://polarispixels.github.io/worm-quest/)
 
@@ -14,12 +14,12 @@ Check the version beside WORM QUEST on either level or open Pause.
 
 ## Play
 
-- Tap a direction, swipe on the garden, or use the arrow keys or WASD. The worm keeps moving. Landscape works best.
-- Choose a turn early to take the next opening. The queued button turns gold. You can also reverse. A missed corner gives you half a second to turn before impact.
+- Tap a direction, swipe on the garden, or use the arrow keys or WASD. The worm moves until it reaches a wall or hiding hole. Landscape works best.
+- Choose a turn early to take the next opening. The queued button turns gold. At a wall, the worm waits as long as you need. Turn or reverse to move again. Beetles can still catch you there.
 - From the starting position, Up takes the first opening to the left. Down heads toward the lower tunnels.
 - Apples and golden beans each add one bean. The apple counter tracks apples eaten. Counters reset per attempt. Snacks carry over into the treasure room.
 - Follow a path into a dark hole to hide automatically. Wait safely as long as you like, then follow the arrow to emerge.
-- Walls, nets and beetles end the attempt. Select Try again or press Enter. Reaching HOME takes you straight into Level 2 with all your snacks.
+- Nets and beetles end the attempt. Select Try again or press Enter. Reaching HOME takes you straight into Level 2 with all your snacks.
 - Tap or click the chest, or press Enter or Space to open it. Choose Play again or press Enter or Space after the reveal to start a fresh maze.
 - Tap pause or press P or Escape to pause and resume. Switch away from the game during a run to auto-pause.
 

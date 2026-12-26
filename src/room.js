@@ -5,7 +5,7 @@ const {sin,cos,PI} = Math
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 // A close-up of the same worm. Sample the curled-up tail in local coordinates.
 const visitor = {
-  pos:{x:0,y:0}, dir:'right', bump:0,
+  pos:{x:0,y:0}, dir:'right',
   trail:Array.from({length:70},(_,i)=>({x:-i*2,y:21*(1-Math.exp(-i/7))})),
 }
 

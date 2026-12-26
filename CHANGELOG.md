@@ -4,6 +4,13 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Changed
+
+- The worm moves at 104 pixels per second, up from 93. Beetles keep their original speeds.
+- Walls stop the worm until you turn or reverse. There is no time limit. Beetles can still catch you while you wait, and hiding holes remain safe.
+
 ## [0.2.1] - 2026-12-26
 
 ### Added
@@ -30,7 +37,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Arrow keys, WASD, swipe and on-screen controls, pause, retry and a win screen at HOME.
 - Automated tests and a GitHub Pages build.
 
-[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/polarispixels/worm-quest/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/polarispixels/worm-quest/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/polarispixels/worm-quest/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/polarispixels/worm-quest/tree/v0.1.0

@@ -2,9 +2,8 @@
 export const width = 1672, height = 941
 export const directions = { left: [-1,0], right: [1,0], up: [0,-1], down: [0,1] }
 export const opposite = { left:'right', right:'left', up:'down', down:'up' }
-export const speed = 93
-const cornerGrace = 0.5
-const lateTurn = 29
+export const speed = 104
+const lateTurn = speed * .32 // Keep about a third of a second to correct a late turn.
 const points = {
   start:[605,528], bend:[719,528], shortcut:[719,452], underNet:[1180,452],
   crossroads:[544,528], west:[375,528], westGate:[375,439], fern:[142,439],
@@ -61,7 +60,6 @@ export class Quest {
     this.pos = point(this.at)
     this.dir = 'right'
     this.queue = null
-    this.bump = 0
     this.time = 0
     this.level = 1
     this.enteredAt = null
@@ -92,7 +90,6 @@ export class Quest {
     this.dir = d
     this.to = this.at.ways[d]
     this.queue = null
-    this.bump = 0
     this.passed = false
   }
 
@@ -151,8 +148,10 @@ export class Quest {
     } else if (ways[this.dir]) {
       this.to = ways[this.dir]
       this.passed = true
+    } else {
+      // No forward path. Stay here with patrols active until steer() picks an exit.
+      this.queue = null
     }
-    // Otherwise give the player a moment at the corner before hitting earth.
   }
 
   finish(state) {
@@ -161,7 +160,7 @@ export class Quest {
   }
 
   advance(dt) {
-    if (['paused','wall','net','caught'].includes(this.state)) return
+    if (['paused','net','caught'].includes(this.state)) return
     this.time += dt
     if (this.level === 2) {
       if (this.state === 'opening' && this.time-this.openedAt >= 1.3) {
@@ -188,9 +187,6 @@ export class Quest {
         if (this.trail.length > 102) this.trail.pop()
       }
       if (dist(p,this.to) < 0.01) this.arrive()
-    } else {
-      this.bump += dt
-      if (this.bump >= cornerGrace) return this.finish('wall')
     }
     if (this.state !== 'running') return
     if (this.bugs.some(b => Math.hypot((b.x-p.x)/55,(b.y-p.y)/39) < 1))

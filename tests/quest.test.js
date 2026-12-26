@@ -71,16 +71,44 @@ test('late turn, pause, and reversing once a bean has been eaten',()=>{
   assert.equal(g.dir,'left')
 })
 
-test('there is a short chance to save a missed corner before a wall loss',()=>{
+test('a wall waits indefinitely for a valid turn or reverse',()=>{
+  for (const exit of ['up','left']) {
+    const g=start('right')
+    g.steer('down') // This turn is unavailable at the bend.
+    g.tick(60)
+    assert.equal(g.state,'running')
+    assert.equal(g.to,null)
+    assert.equal(g.queue,null)
+    const parked={x:maze.bend.x,y:maze.bend.y}
+    assert.deepEqual(g.pos,parked)
+    g.steer('right')
+    g.tick(5)
+    assert.deepEqual(g.pos,parked)
+    g.steer(exit)
+    g.tick(.25)
+    assert.equal(g.dir,exit)
+    assert.ok(exit==='up' ? g.pos.y<parked.y : g.pos.x<parked.x)
+  }
+})
+
+test('worm moves 104 pixels per second and beetles keep their pace',()=>{
   const g=start('right')
-  g.tick(1.55)
+  const before=g.bugs.map(b=>b.x)
+  g.tick(.5)
+  assert.ok(Math.abs(g.pos.x-maze.start.x-52)<.001)
+  assert.deepEqual(g.bugs.map((b,i)=>Math.round((before[i]-b.x)*2)),[77,87])
+})
+
+test('a patrolling beetle can catch a worm waiting at a wall',()=>{
+  const g=new Quest()
+  follow(g,'crossroads middle join highEast')
+  assert.equal(g.to,null)
+  g.bugs[0].x=650
+  g.bugs[0].dir=1
+  g.tick(1)
   assert.equal(g.state,'running')
-  g.steer('up')
-  g.tick(.45)
-  assert.equal(g.dir,'up')
-  const h=start('right')
-  h.tick(2)
-  assert.equal(h.state,'wall')
+  g.tick(2)
+  assert.equal(g.state,'caught')
 })
 
 test('both nets end a run',()=>{
@@ -121,8 +149,11 @@ test('hide in the west hole, wait out patrols, exit only toward the path',()=>{
 
 test('reach the lower hole from spawn with live patrols, hide and exit',()=>{
   const g=new Quest()
-  g.tick(6.2)
-  follow(g,'crossroads west hollow berry passage bottom spur hideTurn burrow')
+  follow(g,'crossroads west hollow berry passage bottom')
+  // Wait at the wall until the beetle has passed, then follow it to the hole.
+  const patrol=g.bugs[1]
+  until(g,()=>patrol.dir===1 && patrol.x>1050 && patrol.x<1080)
+  follow(g,'spur hideTurn burrow')
   assert.equal(g.state,'hidden')
   g.tick(20)
   assert.equal(g.state,'hidden')

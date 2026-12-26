@@ -12,6 +12,10 @@ Use one Phaser scene and a [separate simulation](../../src/quest.js) for movemen
 
 Build with Vite and publish static assets through GitHub Pages. Use the package version for the pause panel so a player can identify the build without covering the garden.
 
+### Movement decision, December 26, 2026
+
+The player wanted faster movement and time to choose a turn. Keep the worm moving between junctions and let it wait indefinitely at a blocked corner. A turn or reversal starts it moving again. Stopping at every junction would interrupt a clear run. Pausing the whole game at walls would make hiding holes unnecessary. Beetles keep patrolling, and the late-turn allowance scales with worm speed.
+
 ## Alternatives
 
 Free movement with pixel collisions would follow the visible edges more closely but make small steering errors costly. A server could save progress across devices but would require accounts, storage and recovery procedures for short runs.

@@ -141,7 +141,7 @@ function face(c,x,y,t,flip,tilt,mood) {
   shape(c,'M-22 -9 Q-16 -23 -4 -22',null,'#fff4dc',3)
   oval(c,-12,4,6,4,'#ff7871')
   oval(c,21,4,5,4,'#ff7970')
-  const sad=['net','wall','caught'].includes(mood)
+  const sad=['net','caught'].includes(mood)
   for(const a of [-2,17]) {
     if ((t%3.4)>3.24 || sad || mood==='won') {
       shape(c,'M'+(a-5)+' -5 q5 -8 10 0',null,cocoa,3)
@@ -213,7 +213,7 @@ export function worm(c,g,t) {
       oval(c,q.x-5,q.y-8,4,2,'#ffe9c7ac')
     }
   }
-  if(g.state==='ready'||(g.state==='running'&&samples.length>43)) {
+  if(g.state==='ready'||(g.state==='running'&&g.to&&samples.length>43)) {
     const tail=samples[samples.length-1]
     for(let k=0;k<2;k++) {
       const d=33+sin(t*6)*5
@@ -224,7 +224,7 @@ export function worm(c,g,t) {
     }
   }
   const extra=g.state==='won'?16:0
-  face(c,p.x+d[0]*g.bump*20,p.y-11+sin(t*5)*2+d[1]*g.bump*20-extra,t,
+  face(c,p.x,p.y-11+sin(t*5)*2-extra,t,
     d[0]===-1?-1:1,d[1]*.51+sin(t*4)*.055,g.state)
 }
 // Carve the spur to the bottom hideout from a patch of the sandy floor.
