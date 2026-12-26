@@ -1,0 +1,360 @@
+// All characters are articulated at draw time. The head follows the route
+// and the body samples the actual distance travelled, including around bends.
+import { directions, nets } from './quest.js'
+const { sin,cos,PI } = Math
+const cocoa='#551c10', ink='#390f0a'
+function paint(c,p,fill,line,w=2) {
+  if (fill) { c.fillStyle=fill; c.fill(p) }
+  if (line) { c.lineWidth=w; c.strokeStyle=line; c.stroke(p) }
+}
+function oval(c,x,y,rx,ry,fill,line,w,angle=0) {
+  const p=new Path2D()
+  p.ellipse(x,y,rx,ry,angle,0,2*PI)
+  paint(c,p,fill,line,w)
+}
+function shape(c,path,...args) { paint(c,new Path2D(path),...args) }
+function fade(c,y1,y2,...colors) {
+  const g=c.createLinearGradient(0,y1,0,y2)
+  colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
+  return g
+}
+function halo(c,x,y,r,color) {
+  const g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,color)
+  g.addColorStop(1,'transparent')
+  oval(c,x,y,r,r,g)
+}
+function shadow(c,w,h,y) {
+  c.save()
+  c.translate(0,y)
+  c.scale(w,h)
+  halo(c,0,0,1,'#522008a8')
+  c.restore()
+}
+function star(c,x,y,r,color='#fff9bc') {
+  c.save()
+  c.translate(x,y)
+  c.scale(r,r)
+  shape(c,'M0 -1.4 Q.1 -.1 1 0 Q.1 .1 0 1.4 Q-.1 .1 -1 0 Q-.1 -.1 0 -1.4',color)
+  c.restore()
+}
+
+export function snack(c,type,x,y,s=1,hud=false) {
+  c.save()
+  c.translate(x,y)
+  c.scale(s,s)
+  if (!hud) shadow(c,34,9,type==='bean'?18:27)
+  if (type==='apple') {
+    shape(c,'M0 -17 C-24 -34 -39 -4 -22 18 Q-13 30 0 24 Q14 31 24 14 C38 -10 19 -30 0 -17Z',
+      fade(c,-21,25,'#ff7444','#f4402b','#c6211f'),'#67130c',2.6)
+    shape(c,'M-18 18 Q14 25 25 -5 Q27 12 10 22 Q2 23 -1 21 Q-12 23 -18 18','#af17176b')
+    shape(c,'M-6 -15 Q0 -10 7 -16',null,'#ae2012',2)
+    shape(c,'M0 -14 Q0 -26 -6 -29 Q-6 -35 0 -32 Q5 -28 3 -15Z','#91522a',ink)
+    shape(c,'M3 -19 Q5 -36 25 -31 Q20 -15 3 -19Z',fade(c,-34,-17,'#c4e433','#76a31d','#50760e'),'#483406',2)
+    shape(c,'M5 -20 Q13 -28 20 -28',null,'#516e13',1.6)
+    oval(c,-15,-9,4,6,'#fff3ce',null,0,.65)
+    oval(c,-21,-1,1.6,1.6,'#ffc482')
+  } else {
+    shape(c,'M-15 -5 C4 -5 1 -22 16 -19 C36 -15 19 18 -6 17 C-28 17 -30 -4 -15 -5Z',
+      fade(c,-19,16,'#ffdd31','#ffe24b','#ffc022','#d88508'),'#8e4005',2.6)
+    shape(c,'M-20 6 Q0 18 20 -6 Q14 10 -4 13 Q-15 14 -20 6','#f6a800')
+    shape(c,'M-16 0 Q-1 2 8 -11 Q13 -17 17 -12',null,'#fff7a1',4)
+    oval(c,-13,1,5,2.3,'#fffde5')
+    oval(c,11,-12,3,3,'#fffce1')
+  }
+  c.restore()
+}
+
+function ropeNet(c,x,y,w,h) {
+  c.save()
+  c.translate(x,y)
+  c.scale(w/80,h/72)
+  const node=(i,j)=>[i*20-40+sin(j*1.5)*(2-i)*2,j*18-36+sin(i*1.5)*(2-j)*3]
+  for(let i=0;i<5;i+=2) for(const flip of [true,false]) {
+    const path=new Path2D()
+    for(let j=0;j<=4;j++) path.lineTo(...(flip?node(i,j):node(j,i)))
+    for(const [size,color] of [[10,'#592409'],[7,'#c48850'],[4.6,'#ffdf9a'],[2,'#fff3c1']]) {
+      if(size===2) c.setLineDash([3,6])
+      paint(c,path,null,color,size)
+      c.setLineDash([])
+    }
+  }
+  for(let i=0;i<5;i+=2) for(let j=0;j<5;j+=2) {
+    const [a,b]=node(i,j)
+    const r=(i===2||j===2)?5:10
+    oval(c,a,b+3,r,r,'#934a21','#562209',2)
+    oval(c,a,b,r,r,fade(c,b-r,b+r,'#ffe5ab','#dda061'),r===10?'#5e2c0b':'#986037',1.8)
+    oval(c,a-r*.3,b-r*.4,r*.43,r*.24,'#fff0be',null,0,-.6)
+  }
+  c.restore()
+}
+
+function bug(c,b,t) {
+  c.save()
+  c.translate(b.x,b.y)
+  c.scale(-b.dir,1)
+  shadow(c,67,11,29)
+  const pace=t*15
+  for(let i=0;i<2;i++) {
+    const x=63+i*13+4*sin(t*7)
+    shape(c,'M'+x+' 4 q13 6 0 13 q21 -6 0 -13','#ffebc2b5')
+  }
+  for(let i=0;i<5;i++) {
+    const x=-28+i*15
+    const foot=x+sin(pace+i*3)*5+3*i-6
+    const y=29-Math.max(0,cos(pace+i*3))*6
+    const p='M'+x+' 12 Q'+x+' 23 '+foot+' '+y
+    shape(c,p,null,ink,10)
+    shape(c,p,null,'#85352a',5)
+  }
+  c.translate(0,1.5*sin(pace*2))
+  oval(c,6,10,40,11,'#64251c',ink,3)
+  shape(c,'M-32 9 C-26 -39 44 -43 49 8 Q49 15 37 14 L-23 13Z',
+    fade(c,-27,14,'#ff9854','#fc5025','#b72513'),ink,3)
+  shape(c,'M-26 0 Q-10 -32 19 -22',null,'#ffba70',3)
+  oval(c,11,-18,8,4,'#9e271b')
+  oval(c,31,-5,8,5,'#aa2418',null,0,.55)
+  oval(c,-6,-16,9,3,'#ffe2a3',null,0,-.48)
+  shape(c,'M-17 7 Q20 7 46 10',null,'#8f2113',2)
+  shape(c,'M-34 1 Q-38 -26 -47 -17 M-25 0 Q-24 -21 -33 -20',null,ink,3)
+  oval(c,-47,-17,3.5,3.5,'#793321',ink)
+  oval(c,-28,6,23,18,fade(c,-13,24,'#b95c42','#742d25','#451626'),ink,3)
+  for(const x of [-42,-26]) {
+    oval(c,x,6,6,7,'#fff4db',ink,1.5)
+    oval(c,x-2,5,3.5,4,ink)
+    oval(c,x-1,4,1.5,1.5,'white')
+  }
+  shape(c,'M-49 -2 L-38 2 M-32 2 L-19 -6 M-39 17 Q-34 11 -29 15',null,ink,3)
+  c.restore()
+}
+
+function face(c,x,y,t,flip,tilt,mood) {
+  c.save()
+  c.translate(x,y)
+  c.scale(flip,1)
+  c.rotate(tilt)
+  const wiggle=3*sin(5*t)
+  shape(c,'M-5 -22 q-2 -19 -12 '+(-12+wiggle)+' M3 -21 q5 -23 14 '+(-12-wiggle),null,'#61201a',3)
+  oval(c,-17,-34+wiggle,3,3,'#571918')
+  oval(c,17,-33-wiggle,3,3,'#571918')
+  oval(c,0,0,28,26,fade(c,-26,26,'#fff3cf','#ffc1a6','#ff877f'),'#8e2027',3)
+  shape(c,'M-22 -9 Q-16 -23 -4 -22',null,'#fff4dc',3)
+  oval(c,-12,4,6,4,'#ff7871')
+  oval(c,21,4,5,4,'#ff7970')
+  const sad=['net','wall','caught'].includes(mood)
+  for(const a of [-2,17]) {
+    if ((t%3.4)>3.24 || sad || mood==='won') {
+      shape(c,'M'+(a-5)+' -5 q5 -8 10 0',null,cocoa,3)
+    } else {
+      oval(c,a,-7,6.6,8.5,'#fffae7')
+      oval(c,a+1,-7,5.1,6.6,'#461214')
+      oval(c,a+2,-9,2.2,2.5,'#fff')
+    }
+  }
+  if(sad) oval(c,7,8,4,5,'#68181a')
+  else {
+    shape(c,'M-1 3 Q6 6 15 3 Q14 14 7 15 Q0 15 -1 3','#6c1515','#691217')
+    shape(c,'M2 11 Q5 7 12 11 Q7 18 2 11','#ff7674')
+  }
+  c.restore()
+}
+
+// The painted path dips below one outcrop between the apple and the fork.
+function onPath(p) {
+  if (p.y!==686 || p.x<675 || p.x>839) return p
+  return {x:p.x,y:p.y+34*Math.min(1,(p.x-675)/74,(839-p.x)/36)}
+}
+function worm(c,g,t) {
+  const p=onPath(g.pos), d=directions[g.dir]
+  const hiding=g.state==='hidden'||(g.state==='paused' && g.beforePause==='hidden')
+  if (hiding) {
+    c.save()
+    c.translate(p.x,p.y-(g.at.id==='nest'?18:3))
+    for (const x of [-9,9]) {
+      oval(c,x,0,6,8,'#fff4de')
+      oval(c,x+2*sin(t*4),0,3.7,5,ink)
+      oval(c,x-1,-2,1.5,1.5,'white')
+    }
+    c.translate(0,47)
+    c.rotate(g.at.id==='nest'?0:PI/2)
+    c.translate(5*sin(t*6),0)
+    shape(c,'M-16 -8 H2 V-19 L23 0 L2 19 V8 H-16 Z','#fffbcc','#78431f',3)
+    c.restore()
+    return
+  }
+  const path=new Path2D(), samples=[]
+  let len=0, last=p
+  for (const sample of g.trail) {
+    const q=onPath(sample)
+    len += Math.hypot(last.x-q.x,last.y-q.y)
+    if (len>118) break
+    const a=Math.atan2(q.y-last.y,q.x-last.x)
+    const wave=8*sin(len*.052-t*5)*Math.min(1,len/30)
+    const x=q.x-sin(a)*wave, y=q.y+cos(a)*wave
+    path.lineTo(x,y)
+    samples.push({x,y,a,len})
+    last=q
+  }
+  if(samples.length>1) {
+    for(const [dy,size,color] of [[13,34,'#782b1440'],[8,34,'#82320e40'],[0,33,'#94202c'],[0,28,'#f46b70'],[-2,24,'#ff9992'],[-6,13,'#ffb7a7']]) {
+      c.save()
+      c.translate(0,dy)
+      paint(c,path,null,color,size)
+      c.restore()
+    }
+    for(let k=20;k<115;k+=21) {
+      const q=samples.find(v=>v.len>=k)
+      if(!q) break
+      c.save()
+      c.translate(q.x,q.y)
+      c.rotate(q.a)
+      shape(c,'M0 -12 Q-6 0 0 12',null,'#db4a537a',3.5)
+      c.restore()
+      oval(c,q.x-5,q.y-8,4,2,'#ffe9c7ac')
+    }
+  }
+  if(g.state==='ready'||(g.state==='running'&&samples.length>43)) {
+    const tail=samples[samples.length-1]
+    for(let k=0;k<2;k++) {
+      const d=33+sin(t*6)*5
+      const y=p.y+k*13-4
+      if(tail.x<p.x-90 && Math.abs(tail.y-p.y)<24) {
+        shape(c,'M'+(tail.x-d-13+k*4)+' '+y+' h19',null,'#fff3d0be',4.5)
+      }
+    }
+  }
+  const extra=g.state==='won'?16:0
+  face(c,p.x+d[0]*g.bump*20,p.y-11+sin(t*5)*2+d[1]*g.bump*20-extra,t,
+    d[0]===-1?-1:1,d[1]*.51+sin(t*4)*.055,g.state)
+}
+// Carve the spur to the bottom hideout from a patch of the sandy floor.
+// The rim, roots and leaf litter are cached on a static Phaser layer.
+export function tunnels(c,background) {
+  // Continue the apple lane through the dividing column. Feather a section
+  // of the same path so the collidable opening reads clearly on the board.
+  c.save()
+  c.beginPath()
+  c.moveTo(374,661)
+  c.quadraticCurveTo(404,647,404,619)
+  c.lineTo(405,613)
+  c.lineTo(481,614)
+  c.lineTo(507,635)
+  c.lineTo(507,713)
+  c.quadraticCurveTo(477,709,486,756)
+  c.lineTo(396,756)
+  c.lineTo(373,703)
+  c.closePath()
+  c.clip()
+  c.drawImage(background,563,611,133,148,374,609,133,148)
+  const edges=c.createLinearGradient(373,0,508,0)
+  for(const [u,color] of [[0,'black'],[.24,'transparent'],[.82,'transparent'],[1,'black']])
+    edges.addColorStop(u,color)
+  c.globalCompositeOperation='destination-out'
+  c.fillStyle=edges
+  c.fillRect(370,603,145,160)
+  c.fillStyle=fade(c,612,634,'black','transparent')
+  c.fillRect(370,608,145,30)
+  c.fillStyle=fade(c,738,754,'transparent','black')
+  c.fillRect(370,725,145,34)
+  c.restore()
+  c.save()
+  for(const [x,y,r] of [[392,717,6],[407,716,7],[421,721,8],[467,727,6],[474,723,7],[481,728,5],[478,736,5]]) {
+    oval(c,x,y,r*.68,r*1.3,fade(c,y-7,y+8,'#c6c431','#80800b'),'#7b6a0c',.85,x*.71)
+  }
+  c.restore()
+  c.save()
+  c.lineCap='round'
+  const p=new Path2D('M1253 695 Q1286 708 1321 695 Q1318 726 1323 740 L1321 765 Q1319 784 1341 795 L1340 815 H1234 V793 Q1256 788 1253 757Z')
+  c.clip(p)
+  c.drawImage(background,554,649,142,55,1215,692,146,130)
+  const g=c.createLinearGradient(1251,0,1323,0)
+  for (const [u,color] of [[0,'#652308bf'],[.26,'#73350012'],[.72,'#73350012'],[1,'#60300096']])
+    g.addColorStop(u,color)
+  c.fillStyle=g
+  c.fillRect(1230,695,115,122)
+  c.fillStyle=fade(c,699,793,'#2e0f02','#7230076b','#f9a55400')
+  c.fillRect(1230,695,115,120)
+  c.globalCompositeOperation='destination-out'
+  c.fillStyle=fade(c,775,812,'#00000000','#000')
+  c.fillRect(1230,775,115,45)
+  c.restore()
+  c.save()
+  c.lineCap='round'
+  for (const sign of [-1,1]) {
+    c.save()
+    c.translate(1287,0)
+    c.scale(sign,1)
+    shape(c,'M44 718 Q32 730 33 744 T39 782',null,'#5122079c',5)
+    shape(c,'M44 718 Q32 730 33 744 T39 782',null,'#9d531f',2)
+    shape(c,'M39 720 Q35 735 29 738 T22 755 M28 740 L30 748',null,'#793b0e',4)
+    shape(c,'M39 720 Q35 735 29 738 T22 755 M28 740 L30 748',null,'#dda057',2)
+    for(let j=0;j<12;j++){
+      const y=716+sin(j*2.7)*6+(j>7?j*2:0)
+      oval(c,38+sin(j*4.2)*5,y,5,8,fade(c,y-8,y+8,'#c7c22c','#959318','#66700c'),'#71650e',.7,j*3.7)
+    }
+    for(const [x,y,r] of [[41,768,7],[46,777,4],[33,783,3]]) {
+      oval(c,x,y,r,r*.8,fade(c,y-r,y+r,'#dca774','#98532b'),'#603314',1,-.4)
+      oval(c,x-1,y-r*.38,r*.64,r*.16,'#f0c58c96',null,0,-.5)
+    }
+    c.restore()
+  }
+  c.restore()
+}
+function score(c,value,x,y) {
+  c.font='700 53px Fredoka, sans-serif'
+  c.textBaseline='middle'
+  c.textAlign='center'
+  c.fillStyle='#fff7d6'
+  c.fillText(value,x,y+2)
+  c.fillStyle='#57250f'
+  c.fillText(value,x,y)
+}
+export function draw(c,game,fx) {
+  const t=game.time
+  c.clearRect(0,0,1672,941)
+  c.lineJoin=c.lineCap='round'
+  c.globalCompositeOperation='lighter'
+  halo(c,1468,215,103+sin(t*3)*12,'#ff9d1929')
+  halo(c,1384,190,62+sin(t*5)*4,'#ff911942')
+  for(let i=0;i<8;i++) {
+    const phase=(i/8+t*.22)%1
+    const x=1383+(i*93)%132+10*sin(t*2+i)
+    const y=343-112*phase
+    star(c,x,y,4*sin(phase*PI),'#ffea89')
+  }
+  c.globalCompositeOperation='source-over'
+  for(const [i,s] of game.snacks.entries()) {
+    if(s.eaten) continue
+    const y=s.y+sin(t*3+i)*2
+    snack(c,s.kind,s.x,y,s.kind==='bean'?.98:1)
+    const r=(t+i*.68)%3
+    if(r<.55) star(c,s.x+18,y-17,8*sin(r*PI/.55),'#fffed8')
+  }
+  for(const b of game.bugs) bug(c,b,t)
+  worm(c,game,t)
+  for(const n of nets) ropeNet(c,n.x,n.y,82,70)
+  for (const item of fx) {
+    const a=(t-item.time)
+    if(a<0||a>1) continue
+    c.save()
+    c.globalAlpha=Math.min(1,(1-a)*3)
+    for(let i=0;i<8;i++){
+      const r=18+42*a, angle=i*PI/4
+      star(c,item.x+cos(angle)*r,item.y+sin(angle)*r,7*(1-a))
+    }
+    const y=item.y-43-a*45
+    c.font='700 32px Fredoka'
+    c.textAlign='center'
+    c.lineWidth=5
+    c.strokeStyle='#703409'
+    c.strokeText('+1',item.x-13,y)
+    c.fillStyle='#fff5b4'
+    c.fillText('+1',item.x-13,y)
+    snack(c,'bean',item.x+22,y-11,.65,true)
+    c.restore()
+  }
+  snack(c,'apple',1235,40,1,true)
+  snack(c,'bean',1410,41,1.15,true)
+  score(c,game.apples,1296,39)
+  score(c,game.beans,1471,39)
+}
