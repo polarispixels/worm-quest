@@ -4,6 +4,7 @@ import '@fontsource/fredoka/latin-700.css'
 import './style.css'
 import { Quest, width, height } from './quest.js'
 import { draw, snack, tunnels } from './art.js'
+import { drawRoom } from './room.js'
 
 const el = id => document.getElementById(id)
 const pad = [...document.querySelectorAll('[data-dir]')]
@@ -11,6 +12,8 @@ const keys = {
   ArrowUp:'up',ArrowRight:'right',ArrowDown:'down',ArrowLeft:'left',
   KeyA:'left',KeyS:'down',KeyD:'right',KeyW:'up'
 }
+const snackCount = g => g.apples+(g.apples===1?' apple, ':' apples, ')+
+  g.beans+(g.beans===1?' bean':' beans')
 const endings = {
   wall:['Oops, a wall!', 'Turn a little earlier at the corner.'],
   net:['In the net!', 'Try another tunnel around the ropes.'],
@@ -28,13 +31,17 @@ el('badge').append(badge)
 
 class Garden extends Scene {
   constructor() { super('garden') }
-  preload() { this.load.image('garden',import.meta.env.BASE_URL + 'garden.png') }
+  preload() {
+    this.load.setPath(import.meta.env.BASE_URL)
+    for (const name of ['garden','burrow','treasure']) this.load.image(name,name+'.png')
+  }
 
   create() {
-    this.add.image(0,0,'garden').setOrigin(0)
+    this.background=this.add.image(0,0,'garden').setOrigin(0)
+    this.garden=this.textures.get('garden').getSourceImage()
     const tunnel=this.textures.createCanvas('tunnel',width,height)
-    tunnels(tunnel.context,this.textures.get('garden').getSourceImage())
-    this.add.image(0,0,'tunnel').setOrigin(0)
+    tunnels(tunnel.context,this.garden)
+    this.tunnel=this.add.image(0,0,'tunnel').setOrigin(0)
     const canvas=document.createElement('canvas')
     canvas.width=width
     canvas.height=height
@@ -54,10 +61,26 @@ class Garden extends Scene {
 
   panel() {
     const g=this.quest
-    const win=g.state==='won'
     const paused=g.state==='paused'
-    const info=win ? ['Home at last!', 'Great job, Jack! You found ' + g.apples +
-      (g.apples===1?' apple':' apples')+' and earned '+g.beans+(g.beans===1?' bean!':' beans!')] : endings[g.state]
+    const inside=g.level===2
+    const label='Worm Quest • Level '+g.level
+    document.title=label
+    el('board').setAttribute('aria-label',label)
+    el('board').classList.toggle('inside',inside)
+    el('pad').hidden=inside
+    el('chest').hidden=g.state!=='room'
+    el('replay').hidden=g.state!=='treasure'
+    this.tunnel.setVisible(!inside)
+    if (!inside) this.background.setTexture('garden')
+    if (g.state==='room') {
+      el('status').textContent='Level 2. Welcome home! '+snackCount(g)+
+        '. Tap the treasure chest or press Enter to open it.'
+    } else if (g.state==='treasure') {
+      el('status').textContent='You found the crown, Jack! Press Enter to play again.'
+    }
+    const info=paused && inside
+      ? ['Taking a break',g.openedAt===null?'Tap the chest or press Enter to see what’s inside.':'You found the treasure!']
+      : endings[g.state]
     el('shade').hidden=!info
     el('board').inert=!!info
     if(!info) {
@@ -66,7 +89,7 @@ class Garden extends Scene {
     }
     el('title').textContent=info[0]
     el('message').textContent=info[1]
-    el('action').textContent=win?'Play again':paused?'Resume':'Try again'
+    el('action').textContent=paused?'Resume':'Try again'
     el('reset').hidden=!paused
     el('action').focus({preventScroll:true})
   }
@@ -77,7 +100,7 @@ class Garden extends Scene {
   }
 
   steer(dir) {
-    if (!el('shade').hidden) return
+    if (!el('shade').hidden || this.quest.level===2) return
     this.quest.steer(dir)
     if(this.feedback) this.feedback.remove()
     pad.forEach(btn=>btn.classList.toggle('pressed',btn.dataset.dir===dir))
@@ -85,6 +108,11 @@ class Garden extends Scene {
   }
 
   bindControls() {
+    el('chest').onclick=()=>{
+      this.quest.openChest()
+      this.panel()
+    }
+    el('replay').onclick=()=>this.reset()
     el('pause').onclick=()=>this.pause()
     el('action').onclick=()=>this.quest.state==='paused'?this.pause():this.reset()
     el('reset').onclick=()=>this.reset()
@@ -119,8 +147,10 @@ class Garden extends Scene {
       else if(e.code==='KeyR' && !el('shade').hidden) this.reset()
       else if(['Space','Enter'].includes(e.code) && document.activeElement.tagName!=='BUTTON') {
         e.preventDefault()
-        if(el('shade').hidden) this.pause()
-        else el('action').click()
+        if(!el('shade').hidden) el('action').click()
+        else if(this.quest.state==='room') el('chest').click()
+        else if(this.quest.state==='treasure') this.reset()
+        else if(this.quest.level===1) this.pause()
       }
     })
     this.game.events.on('blur',()=>{
@@ -136,7 +166,7 @@ class Garden extends Scene {
     for(const event of g.events) {
       if(event==='apple'||event==='bean') {
         this.fx.push({...g.pos,time:g.time})
-        el('status').textContent=g.apples+' apples, '+g.beans+' beans'
+        el('status').textContent=snackCount(g)
       } else if(event==='hide') {
         el('status').textContent='Safe! Press '+Object.keys(g.at.ways)[0]+' to come out.'
       }
@@ -144,7 +174,14 @@ class Garden extends Scene {
     g.events.length=0
     this.fx=this.fx.filter(f=>g.time-f.time<=1)
     for(const btn of pad) btn.classList.toggle('queued',btn.dataset.dir===g.queue)
-    draw(this.ctx,g,this.fx)
+    if (g.level===2) {
+      const opened=g.openedAt!==null && g.time-g.openedAt>=.22
+      const texture=opened?'treasure':'burrow'
+      if (this.background.texture.key!==texture) this.background.setTexture(texture)
+      drawRoom(this.ctx,g,this.garden,opened)
+    } else {
+      draw(this.ctx,g,this.fx)
+    }
   }
 }
 

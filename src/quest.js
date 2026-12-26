@@ -63,6 +63,9 @@ export class Quest {
     this.queue = null
     this.bump = 0
     this.time = 0
+    this.level = 1
+    this.enteredAt = null
+    this.openedAt = null
     this.apples = 0
     this.beans = 0
     this.snacks = snacks.map(([kind,x,y]) => ({kind,x,y}))
@@ -73,10 +76,16 @@ export class Quest {
 
   pause() {
     if (this.state === 'paused') this.state = this.beforePause
-    else if (['ready','running','hidden'].includes(this.state)) {
+    else if (['ready','running','hidden','room','opening','treasure'].includes(this.state)) {
       this.beforePause = this.state
       this.state = 'paused'
     }
+  }
+
+  openChest() {
+    if (this.state !== 'room') return
+    this.openedAt = this.time
+    this.state = 'opening'
   }
 
   go(d) {
@@ -125,7 +134,13 @@ export class Quest {
     this.at = this.to
     this.to = null
     const {id,ways} = this.at
-    if (id === 'home') return this.finish('won')
+    if (id === 'home') {
+      this.queue = null
+      this.level = 2
+      this.state = 'room'
+      this.enteredAt = this.time
+      return
+    }
     if (holes.includes(id)) {
       this.state = 'hidden'
       this.queue = null
@@ -146,8 +161,14 @@ export class Quest {
   }
 
   advance(dt) {
-    if (['paused','won','wall','net','caught'].includes(this.state)) return
+    if (['paused','wall','net','caught'].includes(this.state)) return
     this.time += dt
+    if (this.level === 2) {
+      if (this.state === 'opening' && this.time-this.openedAt >= 1.3) {
+        this.state = 'treasure'
+      }
+      return
+    }
     for (const bug of this.bugs) {
       bug.x += bug.pace * dt * bug.dir
       if (bug.x <= bug.min || bug.x >= bug.max) {

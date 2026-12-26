@@ -18,7 +18,7 @@ function fade(c,y1,y2,...colors) {
   colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
   return g
 }
-function halo(c,x,y,r,color) {
+export function halo(c,x,y,r,color) {
   const g=c.createRadialGradient(x,y,0,x,y,r)
   g.addColorStop(0,color)
   g.addColorStop(1,'transparent')
@@ -31,7 +31,7 @@ function shadow(c,w,h,y) {
   halo(c,0,0,1,'#522008a8')
   c.restore()
 }
-function star(c,x,y,r,color='#fff9bc') {
+export function star(c,x,y,r,color='#fff9bc') {
   c.save()
   c.translate(x,y)
   c.scale(r,r)
@@ -164,7 +164,7 @@ function onPath(p) {
   if (p.y!==686 || p.x<675 || p.x>839) return p
   return {x:p.x,y:p.y+34*Math.min(1,(p.x-675)/74,(839-p.x)/36)}
 }
-function worm(c,g,t) {
+export function worm(c,g,t) {
   const p=onPath(g.pos), d=directions[g.dir]
   const hiding=g.state==='hidden'||(g.state==='paused' && g.beforePause==='hidden')
   if (hiding) {
@@ -353,6 +353,19 @@ export function draw(c,game,fx) {
     snack(c,'bean',item.x+22,y-11,.65,true)
     c.restore()
   }
+  if (game.to?.id==='home') {
+    const glow=Math.max(0,1-(game.to.x-game.pos.x)/34)
+    if (glow) {
+      c.save()
+      c.globalAlpha=glow
+      halo(c,1466,265,270+glow*1200,'#fff5b5')
+      c.restore()
+    }
+  }
+  counters(c,game)
+}
+
+export function counters(c,game) {
   snack(c,'apple',1235,40,1,true)
   snack(c,'bean',1410,41,1.15,true)
   score(c,game.apples,1296,39)

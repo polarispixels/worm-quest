@@ -69,3 +69,20 @@ button:focus-visible { outline:4px solid #fdf996; outline-offset:2px; }
   #pad button {box-shadow:inset 0 2px 2px #fffae3,0 4px #a65b2e,0 7px 4px #30100985}
 }
 @media(prefers-reduced-motion:reduce) {#card {animation:none}}
+/* The entire chest and its floating hint form one large touch target. */
+#chest {
+  position:absolute; left:42%; top:18%; width:38%; height:63%;
+  background:transparent; border-radius:12%;
+}
+#replay {
+  position:absolute; left:61%; bottom:2.7%; transform:translateX(-50%);
+  padding:.22em 1em .32em; font-size:max(15px,2.8cqw); white-space:nowrap;
+  color:#45210b; border:.09em solid #64270c; border-radius:2em;
+  background:linear-gradient(#efff9c,#acd638 80%);
+  box-shadow:inset 0 .09em #fffbd2,0 .1em #965023,0 .18em .26em #2c0d0980;
+}
+#replay:active {filter:brightness(.9)}
+@media(max-aspect-ratio:11/10) {
+  #board.inside {margin-bottom:0}
+  #replay {bottom:auto; top:110%; left:50%; font-size:clamp(21px,5vw,36px)}
+}
