@@ -86,3 +86,5 @@ button:focus-visible { outline:4px solid #fdf996; outline-offset:2px; }
   #board.inside {margin-bottom:0}
   #replay {bottom:auto; top:110%; left:50%; font-size:clamp(21px,5vw,36px)}
 }
+#version {display:block; margin-top:.65em; font-size:max(12px,.52em); font-weight:600;}
+#reset[hidden] + #version {display:none}

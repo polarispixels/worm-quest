@@ -1,0 +1,29 @@
+# Changelog
+
+This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-26
+
+### Added
+
+- A furnished burrow with a treasure chest, a crown and a coin shower. Tap, click, or press Enter or Space to open it.
+- A release number in Pause on both levels, with checks for the built game and release metadata.
+- Project instructions, deployment and rollback steps, a design decision record and third-party notices.
+
+### Changed
+
+- Reaching HOME now takes the worm and its snacks straight to Level 2. Play again starts a fresh maze after the reveal.
+
+## [0.1.0] - 2026-12-26
+
+### Added
+
+- The garden maze with buffered turns, two beetles, nets, hiding holes, apples and golden beans.
+- Arrow keys, WASD, swipe and on-screen controls, pause, retry and a win screen at HOME.
+- Automated tests and a GitHub Pages build.
+
+[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/polarispixels/worm-quest/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/polarispixels/worm-quest/tree/v0.1.0
