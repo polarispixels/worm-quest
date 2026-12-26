@@ -4,6 +4,12 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-26
+
+### Added
+
+- A small version number beside WORM QUEST on both levels so players can check the release without pausing.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added
@@ -24,6 +30,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Arrow keys, WASD, swipe and on-screen controls, pause, retry and a win screen at HOME.
 - Automated tests and a GitHub Pages build.
 
-[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/polarispixels/worm-quest/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/polarispixels/worm-quest/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/polarispixels/worm-quest/tree/v0.1.0

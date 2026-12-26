@@ -1,12 +1,12 @@
 # Deployment and rollback
 
-[Play Worm Quest](https://polarispixels.github.io/worm-quest/) and open **Pause** to read the version under **Start over**. The [Pages workflow](../.github/workflows/deploy.yml) serves the contents of `dist/` from the `/worm-quest/` path. The game holds progress in memory. A refresh starts a new run. There is no player database to restore.
+[Play Worm Quest](https://polarispixels.github.io/worm-quest/) and read the version beside the title. Open **Pause** to see it under **Start over** as well. The [Pages workflow](../.github/workflows/deploy.yml) serves the contents of `dist/` from the `/worm-quest/` path. The game holds progress in memory. A refresh starts a new run. There is no player database to restore.
 
 ## Release
 
 1. Check `git status --short --branch`, fetch the latest branch and tags with `git fetch origin --tags`, and compare `HEAD` with `origin/main`. Resolve unexpected changes before proceeding. Confirm the proposed tag is free locally and on the remote.
 2. Choose the next semantic version. Run `npm version X.Y.Z --no-git-tag-version`, substituting the version number. Update the [changelog](../CHANGELOG.md), its comparison links and the [README status](../README.md#status) in the same commit. Use the verification date. Update the private project register separately.
-3. On Node.js 24 run `npm ci`, `npm test`, `npm run build` and `npm run preview`. Check both levels using the [route home](../README.md#level-notes). Confirm Pause reports the intended version, the chest opens, and Play again clears both counters. Check touch and keyboard after interface changes.
+3. On Node.js 24 run `npm ci`, `npm test`, `npm run build` and `npm run preview`. Check both levels using the [route home](../README.md#level-notes). Confirm the title bar and Pause show the intended version, the chest opens, and Play again clears both counters. Check touch and keyboard after interface changes.
 4. Stage only the intended files. Inspect `git diff --cached` and run `git diff --cached --check`. Follow the [review and commit rules](../CLAUDE.md#release). Commit, record the full hash with `git rev-parse HEAD`, and push `main` to `origin` without force.
 5. Follow the [Actions run](https://github.com/polarispixels/worm-quest/actions/workflows/deploy.yml) for that hash. Installation, tests, build and artifact upload must pass before deployment. If a run fails, inspect the failed step. Dispatch the workflow on `main` to retry a transient failure only after confirming its current hash.
 6. Open a fresh browser session at the live URL. Confirm the displayed version and rerun the smoke checks in step 3. If an old build appears, check the deployed hash, reload without cache and allow for Pages propagation. A green build alone does not verify the release.

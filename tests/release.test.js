@@ -7,9 +7,11 @@ const read = path => readFileSync(new URL('../'+path, import.meta.url), 'utf8')
 const {version} = JSON.parse(read('package.json'))
 const tag = 'v'+version
 
-test('the built game shows the package version in the pause dialog', async () => {
+test('the built game shows the package version beside the title and in the pause dialog', async () => {
   const result = await build({logLevel:'error', build:{write:false, minify:false}})
   const html = result.output.find(file => file.fileName === 'index.html').source
+  const board = html.match(/<main id="board"[\s\S]*?<\/main>/)?.[0]
+  assert.ok(board?.includes('id="hud-version">'+tag+'<'), 'Expected '+tag+' on the game board')
   const panel = html.match(/<section id="shade"[\s\S]*?<\/section>/)?.[0]
   assert.ok(panel?.includes('id="version">'+tag+'<'), 'Expected '+tag+' in the pause dialog')
 })

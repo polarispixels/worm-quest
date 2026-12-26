@@ -86,5 +86,11 @@ button:focus-visible { outline:4px solid #fdf996; outline-offset:2px; }
   #board.inside {margin-bottom:0}
   #replay {bottom:auto; top:110%; left:50%; font-size:clamp(21px,5vw,36px)}
 }
+/* The two leaves beside the title frame a clear strip on both painted headers. */
+#hud-version {
+  position:absolute; left:36.1%; top:4.3%; transform:translate(-50%,-50%);
+  color:#77431f; font-size:clamp(1.28cqw,11px,2.1cqw); font-weight:600;
+  line-height:1; white-space:nowrap; pointer-events:none;
+}
 #version {display:block; margin-top:.65em; font-size:max(12px,.52em); font-weight:600;}
 #reset[hidden] + #version {display:none}

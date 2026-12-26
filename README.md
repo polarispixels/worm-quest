@@ -4,13 +4,13 @@ A garden maze and a treasure room built in JavaScript with Phaser 4 and Vite. Gu
 
 ## Status
 
-**Version** v0.2.0
+**Version** v0.2.1
 
 **Live** [Play Worm Quest](https://polarispixels.github.io/worm-quest/)
 
 **Last verified** 2026-12-26
 
-Open Pause to check the version on either level.
+Check the version beside WORM QUEST on either level or open Pause.
 
 ## Play
 
@@ -27,7 +27,7 @@ Open Pause to check the version on either level.
 
 Tested with Node.js 24.14. From the project folder, run `npm ci` for a clean install, then `npm run dev -- --host 127.0.0.1 --port 5187`. Open http://127.0.0.1:5187 on that computer. If the server is already running, just open the link.
 
-- `npm test` checks gameplay, release metadata and the version in the built pause panel.
+- `npm test` checks gameplay, release metadata and the version in the title bar and Pause.
 - `npm run build` creates the static production game in `dist/`.
 - `npm run preview` serves that build on the URL printed by Vite.
 
