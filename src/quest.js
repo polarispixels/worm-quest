@@ -1,4 +1,4 @@
-import { garden, Progress } from './progress.js'
+import { Progress } from './progress.js'
 
 // World coordinates follow the centre lines of the painted 1672 × 941 garden.
 export const width = 1672, height = 941
@@ -21,56 +21,89 @@ const points = {
   low:[1457,747], lowEnd:[1555,747], lowTip:[1555,869], bridge:[1457,821],
   hideTurn:[1287,821], burrow:[1287,688],
 }
-export const maze = Object.fromEntries(Object.entries(points).map(([id,[x,y]]) =>
-  [id, {id,x,y,ways:{}}]))
-function connect(route) {
-  const nodes = route.split(' ').map(id => maze[id])
-  for (let i=1; i<nodes.length; i++) {
-    const a = nodes[i-1], b = nodes[i]
-    if (a.x !== b.x && a.y !== b.y) throw Error('Diagonal path ' + a.id)
-    const d = a.x === b.x ? (a.y < b.y ? 'down':'up') : (a.x < b.x ? 'right':'left')
-    a.ways[d] = b
-    b.ways[opposite[d]] = a
+function buildMaze(points,routes) {
+  const maze=Object.fromEntries(Object.entries(points).map(([id,[x,y]]) =>
+    [id, {id,x,y,ways:{}}]))
+  for(const route of routes) {
+    const nodes = route.split(' ').map(id => maze[id])
+    for (let i=1; i<nodes.length; i++) {
+      const a = nodes[i-1], b = nodes[i]
+      if (a.x !== b.x && a.y !== b.y) throw Error('Diagonal path ' + a.id)
+      const d = a.x === b.x ? (a.y < b.y ? 'down':'up') : (a.x < b.x ? 'right':'left')
+      a.ways[d] = b
+      b.ways[opposite[d]] = a
+    }
   }
+  return maze
 }
-connect('west crossroads start bend shortcut underNet doorstep home')
-connect('west westGate fern leaf apple root fork high highEast join hill east eaves doorstep')
-connect('crossroads middle join')
-connect('west hollow hollowTurn hollowEnd nest')
-connect('hollow berry')
-connect('deadEnd pocket berry passage bottom southNet')
-connect('passage niche nicheEnd')
-connect('bottom spur hideTurn bridge low turn edge corner northEast southeast moss slope bank spur')
-connect('low lowEnd lowTip')
-connect('hideTurn burrow')
 
-export const holes = ['nest','burrow']
+export const maze=buildMaze(points,[
+  'west crossroads start bend shortcut underNet doorstep home',
+  'west westGate fern leaf apple root fork high highEast join hill east eaves doorstep',
+  'crossroads middle join',
+  'west hollow hollowTurn hollowEnd nest',
+  'hollow berry',
+  'deadEnd pocket berry passage bottom southNet',
+  'passage niche nicheEnd',
+  'bottom spur hideTurn bridge low turn edge corner northEast southeast moss slope bank spur',
+  'low lowEnd lowTip',
+  'hideTurn burrow',
+])
+
+export const cavernMaze=buildMaze({
+  ledge:[125,175], arch:[475,175], top:[660,175], peak:[996,175], high:[1185,175],
+  fork:[125,336], pocket:[299,336], bend:[475,336], branch:[823,336], turn:[996,336],
+  nook:[1185,336], gate:[1352,336], home:[1504,336],
+  west:[125,504], start:[307,504], spur:[475,504], blueWest:[644,504],
+  center:[823,504], crossing:[996,504], rise:[1352,504], rim:[1543,504],
+  westDen:[295,670], drop:[475,670], moss:[650,670], low:[823,670],
+  pool:[996,670], elbow:[1185,670], eastDen:[1360,670], shelf:[1543,670],
+  end:[306,832], bottom:[650,832], base:[823,832], step:[1185,832], blueEast:[1538,832],
+},[
+  'pocket fork ledge arch bend branch turn peak',
+  'top peak high nook gate home',
+  'fork west start spur blueWest',
+  'spur drop', 'westDen drop moss low', 'end bottom moss',
+  'branch center low base step blueEast',
+  'step elbow pool crossing', 'gate rise',
+  'center crossing rise rim shelf eastDen',
+])
+
+const pairs={blueWest:'blueEast',blueEast:'blueWest'}
+const cavernNets=[{x:742,y:670},{x:968,y:832}]
+export const holes = ['nest','burrow','westDen','eastDen']
 export const nets = [{x:1180,y:389}, {x:682,y:822}]
 function beetle(x,y,min,max,pace) { return {x,y,min,max,pace,dir:-1} }
 const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y)
 const point = ({x,y}) => ({x,y})
 
 export class Quest {
-  constructor(progress=new Progress()) {
+  constructor(progress=new Progress(), level=1) {
     this.progress = progress
+    const cave = level===3 && progress.map
+    this.level = cave ? 3 : 1
+    this.collection = cave ? progress.cavern : progress.garden
+    this.nets = cave ? cavernNets : nets
     this.state = 'ready'
-    this.at = maze.start
+    this.at = cave ? cavernMaze.start : maze.start
     this.pos = point(this.at)
     this.dir = 'right'
     this.queue = null
     this.time = 0
-    this.level = 1
     this.enteredAt = null
     this.openedAt = null
-    this.snacks = garden.map(s=>({...s,get eaten() { return progress.collected.has(s.id) }}))
-    this.bugs = [beetle(655,194,452,841,77),beetle(1210,821,906,1415,87)]
+    const {items,collected}=this.collection
+    this.snacks = items.map(s=>({...s,get eaten() { return collected.has(s.id) }}))
+    this.bugs = cave ? [
+      beetle(1470,504,1085,1518,81), beetle(810,175,685,1080,70), beetle(719,336,590,912,66),
+    ] : [beetle(655,194,452,841,77),beetle(1210,821,906,1415,87)]
     this.trail = Array.from({length:81}, (_,i)=>({x:this.pos.x-2*i,y:this.pos.y}))
     this.events = []
   }
 
-  get apples() { return this.snacks.filter(s=>s.eaten && s.kind==='apple').length }
+  get apples() { return this.collection.apples }
   // Every pickup is worth one bean, including each apple.
-  get beans() { return this.progress.count }
+  get beans() { return this.collection.count }
 
   continueRun() {
     if (this.state==='award') this.state='running'
@@ -79,6 +112,7 @@ export class Quest {
   visitHome() {
     if (!this.progress.home) return
     this.queue = null
+    this.clearedCavern = this.level===3
     this.level = 2
     this.state = this.progress.map ? 'treasure' : 'room'
     this.enteredAt = this.time
@@ -87,7 +121,7 @@ export class Quest {
 
   pause() {
     if (this.state === 'paused') this.state = this.beforePause
-    else if (['ready','running','hidden','room','opening','treasure'].includes(this.state)) {
+    else if (['ready','running','hidden','landed','room','opening','treasure'].includes(this.state)) {
       this.beforePause = this.state
       this.state = 'paused'
     }
@@ -110,15 +144,16 @@ export class Quest {
 
   steer(d) {
     if (!directions[d]) return
-    if (this.state === 'hidden') {
+    if (this.state === 'hidden' || this.state === 'landed') {
       if (!this.at.ways[d]) return
       this.state = 'running'
       this.go(d)
       this.events.push('emerge')
     } else if (this.state === 'ready') {
       this.state = 'running'
-      // Vertical opening gestures follow the first westward tunnel in that direction.
-      this.go(d === 'up' || d === 'down' ? 'left' : d)
+      // From the cavern entrance the first downward opening is on the right.
+      const vertical = this.level===3 && d==='down' ? 'right' : 'left'
+      this.go(d === 'up' || d === 'down' ? vertical : d)
       if (this.dir === 'left') {
         for (const sample of this.trail) sample.x = 2*this.pos.x-sample.x
       }
@@ -147,11 +182,20 @@ export class Quest {
     this.to = null
     const {id,ways} = this.at
     if (id === 'home') {
-      this.progress.unlockHome()
+      this.progress.unlockHome(this.level===3)
       this.visitHome()
       return
     }
-    if (holes.includes(id)) {
+    if (pairs[id]) {
+      this.at = cavernMaze[pairs[id]]
+      this.pos = point(this.at)
+      this.trail = [point(this.pos)]
+      this.dir = 'left'
+      this.queue = null
+      this.state = 'landed'
+      this.warpedAt = this.time
+      this.events.push('warp')
+    } else if (holes.includes(id)) {
       this.state = 'hidden'
       this.queue = null
       this.trail = [point(this.pos)]
@@ -204,13 +248,13 @@ export class Quest {
     if (this.state !== 'running') return
     if (this.bugs.some(b => Math.hypot((b.x-p.x)/55,(b.y-p.y)/39) < 1))
       return this.finish('caught')
-    if (nets.some(n => Math.abs(n.x-p.x)<46 && Math.abs(n.y-p.y)<42))
+    if (this.nets.some(n => Math.abs(n.x-p.x)<46 && Math.abs(n.y-p.y)<42))
       return this.finish('net')
     for (const snack of this.snacks) {
       if (snack.eaten || dist(p,snack) > 36) continue
-      if (!this.progress.collect(snack.id)) continue
+      if (!this.progress.collect(snack.id,this.collection)) continue
       this.events.push(snack.kind)
-      if (this.progress.golden) this.finish('award')
+      if (this.collection.golden) this.finish('award')
     }
   }
 

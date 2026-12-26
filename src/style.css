@@ -61,6 +61,7 @@ button:focus-visible { outline:4px solid #fdf996; outline-offset:2px; }
 #options button { margin:.15em .5em; font-size:.7em; padding:.32em .1em; background:none; text-decoration:underline; }
 @media(max-width:1000px) and (orientation:landscape) {
   #pad {width: max(13.3%,106px); left:1%; bottom:3%}
+  .cavern #pad {max-width:15%; left:.5%}
 }
 @media(max-aspect-ratio:11/10) {
   #board {margin-bottom:min(50vw,33dvh)}
@@ -75,7 +76,7 @@ button:focus-visible { outline:4px solid #fdf996; outline-offset:2px; }
 }
 #scroll {
   position:absolute; left:43%; top:27%; width:11.2%; aspect-ratio:16/9;
-  background:url('/map.png') center / cover; border-radius:8% / 14%;
+  background:url('/atlas.png') center / cover; border-radius:8% / 14%;
   will-change:transform; transform:rotate(-13deg); box-shadow:0 0 0 .2cqw #8c421b,0 .45cqw .6cqw #3f180aba,0 0 2cqw #ffdf63;
 }
 @media(prefers-reduced-motion:no-preference) {
@@ -106,17 +107,19 @@ button:focus-visible { outline:4px solid #fdf996; outline-offset:2px; }
 #places { position:absolute; inset:0; pointer-events:none }
 #places button {
   pointer-events:auto;
-  position:absolute; top:13%; width:35%; height:62%; border-radius:20%;
+  position:absolute; top:17%; width:27%; height:54%; border-radius:20%;
   background:transparent; display:flex; align-items:flex-end; justify-content:center;
 }
-[data-place="1"] {left:7.5%}
-[data-place="2"] {right:9%}
+[data-place="1"] {left:8.4%}
+[data-place="2"] {left:36.3%}
+[data-place="3"] {left:64.2%}
 #places .pill {display:flex; gap:.32em; align-items:center; padding:.2em .52em .23em .25em; min-width:7.7em}
 #places b {
   background:#843d13; color:#fff3c9; width:1.36em; line-height:1.36em;
   border-radius:50%; box-shadow:0 .05em #fff9c7;
 }
-#places span::after { content:'✓'; color:#356406; font-size:.86em; margin-left:auto }
+#places button:not(.new) span::after { content:'✓'; color:#356406; font-size:.86em; margin-left:auto }
+#places .new span::after { content:'★'; color:#814713; margin-left:auto }
 #places button:hover span, #places button:focus-visible span {filter:brightness(1.08)}
 #places div {position:absolute; width:100%; bottom:6%; text-align:center; font-size:2cqw}
 #pause.close::after, #board:not(.inside) #map::after {

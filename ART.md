@@ -23,8 +23,14 @@ Use case: precise-object-edit. Image 1 is the exact edit target, game animation 
 
 ## Treasure map
 
-The built-in image generation tool used `public/garden.png` and `public/burrow.png` as style references for `public/map.png`. The game adds the dotted trail, traveling worm, destination labels and Golden Apple in code.
+The built-in image generation tool used `public/garden.png` and `public/burrow.png` as style references for the original two-stop map in v0.4.0. The game adds the dotted trail, traveling worm, destination labels and Golden Apple in code.
 
 ### Map art direction
 
 Create a 16:9 overhead view of a honey cream parchment scroll on the warm wood table inside the burrow. Give it rolled edges, acorns, a brass compass with a ruby needle and tiny sepia drawings of hills and clouds. Paint two pop-up landmarks in warm golden light. On the left, illustrate the mossy garden maze with an apple, daisies and mushrooms. On the right, show a leafy burrow with a round wooden door, lantern and glowing window. Leave room between the landmarks for the trail, above for the title bar and below for controls. Omit text, characters and paths between locations.
+
+### Three stops and the Crystal Cavern
+
+The built-in image generation tool used the original map to illustrate `public/atlas.png`. Keep the parchment and compass. Fit three miniature islands side by side with the Garden on the left, Home in the middle and a lantern-lit crystal cave on the right. Leave the lower third clear for the names and two collections.
+
+For `public/cavern.png` the tool followed a 1672 × 941 drawing of the new paths. The three-stop map supplied the cavern palette and the Garden supplied the lighting reference. Keep the tunnel geometry and honey-colored floor. Paint raised indigo rock walls with teal moss, glowing violet crystals, tiny mushrooms and amber lanterns. Put a warm round door and HOME sign in the upper right. Leave the blue spirals, dark holes, hazards, snacks and controls for the game to draw.

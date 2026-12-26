@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Quest, maze, opposite } from '../src/quest.js'
+import { Quest, maze, opposite, cavernMaze } from '../src/quest.js'
 import { Progress, saveKey } from '../src/progress.js'
 
 function memory() {
@@ -21,11 +21,12 @@ function until(g, condition) {
   assert.fail('Stuck at ' + g.at.id + ', ' + g.state)
 }
 function follow(g, route) {
+  const board=g.level===3?cavernMaze:maze
   for (const target of route.split(' ')) {
     const d=Object.keys(g.at.ways).find(key=>g.at.ways[key].id===target)
     assert.ok(d, g.at.id+' cannot reach '+target)
     g.steer(d)
-    until(g,()=>g.at.id===target && Math.hypot(g.pos.x-maze[target].x,g.pos.y-maze[target].y)<2)
+    until(g,()=>g.at.id===target && Math.hypot(g.pos.x-board[target].x,g.pos.y-board[target].y)<2)
   }
 }
 
@@ -221,7 +222,7 @@ test('a catch, net, reload and replay keep each snack exactly once',()=>{
   g.steer('left')
   g.tick(6)
   assert.equal(g.state,'caught')
-  assert.equal(new Progress(storage).count,1)
+  assert.equal(new Progress(storage).garden.count,1)
   const retry=new Quest(g.progress)
   follow(retry,'bend shortcut underNet')
   retry.steer('up')
@@ -230,9 +231,9 @@ test('a catch, net, reload and replay keep each snack exactly once',()=>{
   const replay=new Quest(new Progress(storage))
   assert.equal(replay.beans,2)
   follow(replay,'crossroads middle join hill')
-  assert.deepEqual([replay.apples,replay.beans,replay.progress.count],[1,3,3])
+  assert.deepEqual([replay.apples,replay.beans,replay.progress.garden.count],[1,3,3])
   assert.deepEqual(replay.events,['apple'])
-  assert.equal(new Progress(storage).count,3)
+  assert.equal(new Progress(storage).garden.count,3)
 })
 
 test('HOME unlocks without a quota, and the chest unlocks the map across visits',()=>{
@@ -270,7 +271,7 @@ test('all eleven snacks are reachable with patrols, earning one Golden Apple acr
   follow(g,'spur hideTurn burrow')
   until(g,()=>patrol.dir===-1 && patrol.x<1100)
   follow(g,'hideTurn bridge low lowEnd')
-  assert.equal(g.progress.golden,false)
+  assert.equal(g.progress.garden.golden,false)
   follow(g,'low turn edge corner northEast southeast')
   g.steer('left')
   g.tick(3)
@@ -279,7 +280,7 @@ test('all eleven snacks are reachable with patrols, earning one Golden Apple acr
   g.continueRun()
   assert.equal(g.state,'running')
   const replay=run('crossroads middle join hill')
-  assert.ok(replay.progress.golden)
+  assert.ok(replay.progress.garden.golden)
   assert.ok(replay.snacks.every(s=>s.eaten))
   assert.deepEqual(replay.events,[])
   assert.equal(replay.state,'running')
@@ -290,10 +291,10 @@ test('invalid or blocked saves are safe, and newer formats survive untouched',()
   for(const invalid of ['{','null','{"version":{"toString":1}}','{"version":1,"levels":{"garden":5}}']) {
     storage.setItem(saveKey,invalid)
     const progress=new Progress(storage)
-    assert.equal(progress.count,0)
+    assert.equal(progress.garden.count,0)
     assert.equal(progress.home,false)
   }
-  const future='{"version":2}'
+  const future='{"version":3}'
   storage.setItem(saveKey,future)
   const blocked=()=>{throw Error('blocked')}
   for(const target of [storage,{getItem:blocked,setItem:blocked},{setItem:blocked,getItem:()=>null}]) {
@@ -329,5 +330,163 @@ test('an older tab merges new snacks and unlocks before writing, without a secon
   assert.equal(last.events.length,0)
   assert.ok(last.snacks.every(s=>s.eaten))
   assert.deepEqual([last.apples,last.beans],[3,11])
-  assert.ok(tab().progress.golden)
+  assert.ok(tab().progress.garden.golden)
+})
+
+function cavern(storage=memory()) {
+  const p=new Progress(storage)
+  p.unlockHome()
+  p.unlockMap()
+  return new Quest(p,3)
+}
+
+function warp(g) {
+  g.steer('right')
+  g.tick(4)
+  assert.equal(g.state,'landed')
+  assert.equal(g.at.id,'blueEast')
+}
+
+test('the original save unlocks the cavern and merges progress between mazes and tabs',()=>{
+  assert.equal(new Quest(new Progress(),3).level,1)
+  const storage=memory()
+  storage.setItem(saveKey,JSON.stringify({version:1,levels:{garden:['hill','middle']},home:true,map:true}))
+  const first=new Progress(storage), other=new Progress(storage)
+  const g=new Quest(first,3)
+  assert.equal(g.level,3)
+  assert.equal(g.beans,0)
+  warp(g)
+  other.collect('root')
+  const saved=new Progress(storage)
+  assert.equal(saved.map,true)
+  assert.equal(saved.garden.count,3)
+  assert.equal(saved.cavern.count,1)
+  assert.equal(saved.cavernComplete,false)
+  assert.equal(JSON.parse(storage.getItem(saveKey)).version,2)
+  assert.deepEqual([new Quest(saved).apples,new Quest(saved,3).apples],[2,0])
+})
+
+test('matching spirals teleport both ways, clear the trail and wait safely for an exit',()=>{
+  const g=cavern()
+  warp(g)
+  for(const gate of ['blueEast','blueWest']) {
+    g.steer('right')
+    g.tick(40)
+    assert.equal(g.state,'landed')
+    assert.equal(g.at.id,gate)
+    assert.deepEqual(g.trail,[g.pos])
+    assert.equal(g.queue,null)
+    g.pause()
+    g.tick(1)
+    g.pause()
+    g.steer('left')
+    g.tick(.8)
+    assert.equal(g.state,'running')
+    assert.ok(g.pos.x<cavernMaze[gate].x-75)
+    g.steer('right')
+    g.tick(2)
+    assert.equal(g.state,'landed')
+    assert.notEqual(g.at.id,gate)
+  }
+  assert.equal(g.beans,1)
+})
+
+test('a timed crossing leads Home and persists completion independently of the reward',()=>{
+  const storage=memory()
+  const stale=cavern(storage)
+  const g=cavern(storage)
+  warp(g)
+  follow(g,'step elbow pool crossing')
+  const bug=g.bugs[0]
+  until(g,()=>bug.dir===1 && bug.x>=1140 && bug.x<1150)
+  follow(g,'rise gate home')
+  assert.equal(g.level,2)
+  assert.equal(g.state,'treasure')
+  stale.progress.collect('root')
+  const saved=new Progress(storage)
+  assert.ok(saved.cavernComplete)
+  assert.equal(saved.cavern.golden,false)
+  assert.equal(saved.garden.count,1)
+})
+
+function upperTurn(g) {
+  warp(g)
+  follow(g,'step elbow pool crossing')
+  const bug=g.bugs[2]
+  until(g,()=>bug.dir===-1 && bug.x>840 && bug.x<850)
+  follow(g,'center branch turn')
+}
+
+function reachNook(g) {
+  upperTurn(g)
+  const bug=g.bugs[1]
+  until(g,()=>bug.dir===-1 && bug.x<930 && bug.x>920)
+  follow(g,'peak high nook')
+}
+
+function eastDen(g) {
+  reachNook(g)
+  const bug=g.bugs[0]
+  until(g,()=>bug.dir===-1 && bug.x>1310 && bug.x<1320)
+  follow(g,'gate rise rim shelf eastDen')
+}
+
+test('the cavern keeps pickups after both hazards, and both hideouts are safe',()=>{
+  const storage=memory()
+  const g=cavern(storage)
+  follow(g,'spur drop')
+  g.steer('right')
+  g.tick(3)
+  assert.equal(g.state,'net')
+  const retry=new Quest(new Progress(storage),3)
+  assert.equal(retry.level,3)
+  assert.equal(retry.beans,1)
+  follow(retry,'spur drop westDen')
+  retry.tick(20)
+  assert.equal(retry.state,'hidden')
+  retry.steer('right')
+  retry.tick(.5)
+  assert.equal(retry.state,'running')
+  const h=cavern(storage)
+  warp(h)
+  follow(h,'step elbow pool crossing')
+  const bug=h.bugs[0]
+  until(h,()=>bug.dir===-1 && bug.x>1290 && bug.x<1300)
+  h.steer('right')
+  h.tick(5)
+  assert.equal(h.state,'caught')
+  const next=cavern(storage)
+  assert.equal(next.beans,h.beans)
+  eastDen(next)
+  next.tick(25)
+  assert.equal(next.state,'hidden')
+})
+
+test('all cavern snacks are reachable across attempts, with one award for each maze',()=>{
+  const storage=memory()
+  const first=cavern(storage)
+  for(const s of new Quest(first.progress).snacks) first.progress.collect(s.id)
+  follow(first,'west fork pocket')
+  const north=cavern(storage)
+  follow(north,'west fork ledge arch bend')
+  const south=cavern(storage)
+  follow(south,'spur drop moss bottom end')
+  const east=cavern(storage)
+  eastDen(east)
+  const last=cavern(storage)
+  upperTurn(last)
+  const sentry=last.bugs[1]
+  until(last,()=>sentry.dir===1 && sentry.x>950 && sentry.x<960)
+  last.steer('up')
+  last.steer('left')
+  last.tick(4)
+  assert.equal(last.state,'award')
+  assert.equal(last.beans,13)
+  assert.equal(last.apples,4)
+  const replay=cavern(storage)
+  assert.ok(replay.progress.garden.golden)
+  assert.ok(replay.progress.cavern.golden)
+  assert.ok(replay.snacks.every(s=>s.eaten))
+  warp(replay)
+  assert.equal(replay.state,'landed')
 })

@@ -1,6 +1,6 @@
 // All characters are articulated at draw time. The head follows the route
 // and the body samples the actual distance travelled, including around bends.
-import { directions, nets } from './quest.js'
+import { directions, cavernMaze } from './quest.js'
 const { sin,cos,PI } = Math
 const cocoa='#551c10', ink='#390f0a'
 function paint(c,p,fill,line,w=2) {
@@ -174,12 +174,13 @@ export function worm(c,g,t) {
     c.save()
     c.translate(p.x,p.y-(g.at.id==='nest'?18:3))
     for (const x of [-9,9]) {
-      oval(c,x,0,6,8,'#fff4de')
+      oval(c,x,0,6,t%3.4>3.22?1:8,'#fff4de')
+      if (t%3.4>3.22) continue
       oval(c,x+2*sin(t*4),0,3.7,5,ink)
       oval(c,x-1,-2,1.5,1.5,'white')
     }
     c.translate(0,47)
-    c.rotate(g.at.id==='nest'?0:PI/2)
+    c.rotate(Object.keys(g.at.ways)[0]==='right'?0:PI/2)
     c.translate(5*sin(t*6),0)
     shape(c,'M-16 -8 H2 V-19 L23 0 L2 19 V8 H-16 Z','#fffbcc','#78431f',3)
     c.restore()
@@ -312,10 +313,97 @@ function score(c,value,x,y) {
   c.fillStyle='#57250f'
   c.fillText(value,x,y)
 }
-export function draw(c,game,fx) {
-  const t=game.time
-  c.clearRect(0,0,1672,941)
-  c.lineJoin=c.lineCap='round'
+function den(c,{x,y}) {
+  c.save()
+  c.translate(x,y-4)
+  oval(c,0,3,47,43,'#402431','#291128',4)
+  oval(c,0,0,45,42,fade(c,-40,40,'#b78573','#834a41','#462039'),'#462136',3)
+  for(let i=0;i<9;i++) {
+    const a=i*2*PI/9
+    const x=40*cos(a),y=36*sin(a)
+    oval(c,x,y,14,8,fade(c,y-7,y+8,'#ca9173','#8b4a31','#59302d'),'#501e24',2,a+PI/2)
+  }
+  oval(c,0,1,34,31,fade(c,-31,35,'#120714','#210c10','#4f210b'),'#3d1e25',3)
+  shape(c,'M7 -34 Q31 -57 48 -20 Q16 -14 7 -34',fade(c,-46,-22,'#c9f85d','#559829'),'#304021',2.5)
+  shape(c,'M8 -33 Q23 -37 39 -24',null,'#416315',2)
+  c.restore()
+}
+
+function portal(c,{x,y},t,age) {
+  c.save()
+  c.translate(x,y)
+  c.globalCompositeOperation='lighter'
+  halo(c,0,0,99+6*sin(t*4),'#2cd5ffae')
+  c.globalCompositeOperation='source-over'
+  oval(c,0,3,50,49,'#162050','#271447',4)
+  oval(c,0,0,49,48,fade(c,-50,50,'#b5ffff','#1dabed','#1173b6'),'#0f4376',3)
+  oval(c,0,0,41,40,fade(c,-44,44,'#0f235a','#1544a1','#00b8fc'),'#19488a',3)
+  for(let i=0;i<8;i++){
+    c.rotate(PI/4)
+    shape(c,'M-8 -46 L0 -57 L8 -46 L0 -36Z','#7bffff','#144b8c',2)
+    shape(c,'M0 -53 L6 -46 L0 -39Z','#f6ffff')
+  }
+  c.save()
+  c.rotate(-2.5*t)
+  const swirl=new Path2D()
+  for(let i=0;i<=90;i++) {
+    const a=i*.138,r=2+i*.35
+    swirl.lineTo(r*cos(a),r*sin(a))
+  }
+  c.lineWidth=11
+  c.strokeStyle='#47dfff'
+  c.stroke(swirl)
+  c.lineWidth=5
+  c.strokeStyle='#e6ffff'
+  c.stroke(swirl)
+  c.restore()
+  for (let i=0;i<6;i++) {
+    const a=i*PI/3+t
+    star(c,57*cos(a),57*sin(a),4+4*sin(t*6+i),'#f0ffff')
+  }
+  if (age>=0 && age<.88) {
+    c.globalAlpha=1-age/.88
+    c.globalCompositeOperation='lighter'
+    const r=48+110*age
+    oval(c,0,0,r,r,null,'#89f8ff',8)
+    for(let i=0;i<12;i++)star(c,r*cos(i*PI/6),r*sin(i*PI/6),16,'#d4ffff')
+  }
+  c.restore()
+}
+
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)')
+function cavernLights(c,game,t) {
+  c.save()
+  if (reduced.matches) t=0
+  c.globalCompositeOperation='lighter'
+  for(const [x,y] of [[1421,171],[1312,592],[645,418],[140,840]]) {
+    halo(c,x,y,85+6*sin(3*t+x),'#ff921839')
+  }
+  for(const [x,y] of [[91,685],[557,222],[1067,382],[1305,711],[1627,875],[732,580],[1610,204],[861,890]]) {
+    halo(c,x,y+32,88,'#6654fa4a')
+    star(c,x,y,5+5*sin(3*t+x),'#c9feff')
+  }
+  c.globalCompositeOperation='source-over'
+  for(const denId of ['westDen','eastDen']) den(c,cavernMaze[denId])
+  for(const id of ['blueWest','blueEast']) portal(c,cavernMaze[id],t,t-game.warpedAt)
+  if (game.state==='landed') {
+    c.translate(game.pos.x-86+5*sin(5*t),game.pos.y)
+    shape(c,'M20 -9 H-2 V-22 L-27 0 L-2 22 V9 H20 Z','#cbffff','#143f7c',5)
+  }
+  if (game.state==='ready') {
+    const label=new Path2D()
+    label.roundRect(179,384,424,64,31)
+    paint(c,label,fade(c,380,447,'#ffffff','#a9faff'),'#163e72',5)
+    c.font='700 31px Fredoka, sans-serif'
+    c.textAlign='center'
+    c.textBaseline='middle'
+    c.fillStyle='#11345d'
+    c.fillText('Blue spirals teleport you!',391,415,393)
+  }
+  c.restore()
+}
+
+function gardenLights(c,t) {
   c.globalCompositeOperation='lighter'
   halo(c,1468,215,103+sin(t*3)*12,'#ff9d1929')
   halo(c,1384,190,62+sin(t*5)*4,'#ff911942')
@@ -326,6 +414,14 @@ export function draw(c,game,fx) {
     star(c,x,y,4*sin(phase*PI),'#ffea89')
   }
   c.globalCompositeOperation='source-over'
+}
+
+export function draw(c,game,fx) {
+  const t=game.time
+  c.clearRect(0,0,1672,941)
+  c.lineJoin=c.lineCap='round'
+  if (game.level===3) cavernLights(c,game,t)
+  else gardenLights(c,t)
   for(const [i,s] of game.snacks.entries()) {
     if(s.eaten) continue
     const y=s.y+sin(t*3+i)*2
@@ -335,7 +431,7 @@ export function draw(c,game,fx) {
   }
   for(const b of game.bugs) bug(c,b,t)
   worm(c,game,t)
-  for(const n of nets) ropeNet(c,n.x,n.y,82,70)
+  for(const n of game.nets) ropeNet(c,n.x,n.y,82,70)
   for (const item of fx) {
     const a=(t-item.time)
     if(a<0||a>1) continue
@@ -361,11 +457,11 @@ export function draw(c,game,fx) {
     if (glow) {
       c.save()
       c.globalAlpha=glow
-      halo(c,1466,265,270+glow*1200,'#fff5b5')
+      halo(c,game.to.x,265,270+glow*1200,'#fff5b5')
       c.restore()
     }
   }
-  counters(c,game)
+  if (game.level===1) counters(c,game)
 }
 
 export function counters(c,game) {

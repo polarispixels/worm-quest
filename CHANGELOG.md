@@ -4,6 +4,19 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
+### Added
+
+- Level 3, the Crystal Cavern, with three patrolling beetles, two nets and two dark hiding holes. Choose it on the treasure map.
+- Two matching blue spiral tunnels. Enter either one, then go left to leave its twin.
+- A second Golden Apple for finding all 13 cavern snacks. Reach HOME at any snack count to mark the cavern complete.
+
+### Changed
+
+- Retries keep you in the current maze. Both collections and cavern completion survive reloads. Existing Garden saves keep their snacks and unlocks.
+- The map and Home show both collections. Each maze shows its own counters.
+
 ## [0.4.0] - 2026-12-26
 
 ### Added
@@ -49,7 +62,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Arrow keys, WASD, swipe and on-screen controls, pause, retry and a win screen at HOME.
 - Automated tests and a GitHub Pages build.
 
-[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/polarispixels/worm-quest/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/polarispixels/worm-quest/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/polarispixels/worm-quest/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/polarispixels/worm-quest/compare/v0.2.0...v0.2.1
