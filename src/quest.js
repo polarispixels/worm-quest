@@ -88,7 +88,20 @@ export const grottoMaze=buildMaze({
   'trail moss', 'eastDen root', 'step blueEast',
 ])
 
-const boards={1:maze,3:cavernMaze,4:grottoMaze}
+export const yardMaze=buildMaze({
+  bud:[130,181], high:[340,181], arch:[750,181], sunny:[1160,181],
+  daisy:[130,345], wait:[960,345], gate:[1350,345], home:[1510,345],
+  patch:[130,510], fork:[340,510], start:[525,510], bend:[750,510], hub:[960,510],
+  rim:[1350,510], tip:[1540,510], low:[340,675], root:[535,675], budEnd:[750,675],
+  pocket:[1540,675], base:[535,838], foot:[960,838], east:[1350,838],
+},[
+  'patch fork start bend hub wait gate home',
+  'daisy bud high arch sunny', 'high fork low root base foot east rim tip pocket',
+  'arch bend budEnd', 'foot hub',
+])
+
+const boards={1:maze,3:cavernMaze,4:grottoMaze,5:yardMaze}
+const sprinklers=[{x:1155,y:345,offset:1.6},{x:745,y:838,offset:4.8}]
 const pairs={blueWest:'blueEast',blueEast:'blueWest'}
 const cavernNets=[{x:742,y:670},{x:968,y:832}]
 export const holes = ['nest','burrow','westDen','eastDen']
@@ -104,7 +117,8 @@ export class Quest {
     this.replayLevel = this.level
     this.board = boards[this.level]
     this.collection = progress.collections[this.level]
-    this.nets = this.level===4 ? [] : this.level===3 ? cavernNets : nets
+    this.sprinklers = this.level===5 ? sprinklers : []
+    this.nets = this.level>=4 ? [] : this.level===3 ? cavernNets : nets
     this.state = 'ready'
     this.at = this.board.start
     this.pos = point(this.at)
@@ -116,7 +130,7 @@ export class Quest {
     const {items,collected}=this.collection
     this.snacks = items.map(s=>({...s,get eaten() { return collected.has(s.id) }}))
     if (this.level===4) this.chaser = new Chaser(this.board)
-    this.bugs = this.chaser ? [] : this.level===3 ? [
+    this.bugs = this.level>=4 ? [] : this.level===3 ? [
       beetle(1470,504,1085,1518,81), beetle(810,175,685,1080,70), beetle(719,336,590,912,66),
     ] : [beetle(655,194,452,841,77),beetle(1210,821,906,1415,87)]
     this.trail = Array.from({length:81}, (_,i)=>({x:this.pos.x-2*i,y:this.pos.y}))
@@ -126,6 +140,12 @@ export class Quest {
   get apples() { return this.collection.apples }
   // Every pickup is worth one bean, including each apple.
   get beans() { return this.collection.count }
+
+  // Only the visible spray can soak the worm. The dry bends are outside its reach.
+  spray(i) {
+    const phase=(this.time+this.sprinklers[i].offset)%8.4
+    return phase<4 ? 'dry' : phase<6.8 ? 'warning' : 'wet'
+  }
 
   continueRun() {
     if (this.state==='award') this.state='running'
@@ -240,7 +260,7 @@ export class Quest {
   }
 
   advance(dt) {
-    if (['paused','net','caught','award'].includes(this.state)) return
+    if (['paused','net','caught','soaked','award'].includes(this.state)) return
     this.time += dt
     if (this.level === 2) {
       if (this.state === 'opening' && this.time-this.openedAt >= 1.3) {
@@ -272,6 +292,8 @@ export class Quest {
     if (this.state !== 'running') return
     if (this.chaser?.catches(p) || this.bugs.some(b => Math.hypot((b.x-p.x)/55,(b.y-p.y)/39) < 1))
       return this.finish('caught')
+    if (this.sprinklers.some((s,i)=>Math.abs(s.x-p.x)<55 && Math.abs(s.y-p.y)<49 && this.spray(i)==='wet'))
+      return this.finish('soaked')
     if (this.nets.some(n => Math.abs(n.x-p.x)<46 && Math.abs(n.y-p.y)<42))
       return this.finish('net')
     for (const snack of this.snacks) {

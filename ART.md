@@ -37,6 +37,12 @@ For `public/cavern.png` the tool followed a 1672 × 941 drawing of the new paths
 
 ### Mushroom Grotto and four destinations
 
-The built-in image generation tool extended the parchment to four landmarks in `public/trails.png`. Shrink the first three islands and add a fourth with a dark teal entrance under luminous coral mushrooms. Keep the compass and acorns, leaving space above and below the landmarks for controls.
+The built-in image generation tool extended the parchment to four landmarks in the v0.6.0 map. Shrink the first three islands and add a fourth with a dark teal entrance under luminous coral mushrooms. Keep the compass and acorns, leaving space above and below the landmarks for controls.
 
 For `public/grotto.png`, follow the new looping paths from a 1672 × 941 drawing. Use the fourth island as a palette reference and the Crystal Cavern as a lighting reference. Frame the honey-colored paths with dark teal rock, ferns, twisted roots, fireflies and glowing mushrooms. Give the round HOME door a spotted pink mushroom roof. The game draws the purple scarab, lightning stripe, antennae, moving feet and sleep and search cues in code.
+
+### Backyard and outdoor route
+
+The built-in image generation tool painted `public/backyard.png` over the 1672 × 941 path plan with the Grotto as a lighting and texture reference. Bring the worm above ground into sunny grass, clover and giant daisies. Keep the sandy paths clear and show clouds reflected in two shallow puddles. Place a warm round door under a sunflower roof at the upper right. The game adds ripples, sprinklers, warning signs and moving water.
+
+For `public/world.png`, rearrange the four previous parchment landmarks into two rows. Add a sunlit patch of grass with a garden fence, sunflower and puddle beside the Grotto. Leave clear space below each island for its button.

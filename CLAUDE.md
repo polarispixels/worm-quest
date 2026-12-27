@@ -33,4 +33,4 @@ Review the staged diff. Get an independent read-only review before integration, 
 
 - Root-relative asset paths break the Pages subdirectory. Keep Vite’s relative base and Phaser’s loader path together.
 - The walls are painted. Check route changes against the picture on both desktop and tablet.
-- The level number and release version have different jobs. Check the release beside the title and in Pause on all four levels.
+- The level number and release version have different jobs. Check the release beside the title and in Pause on all five levels.

@@ -23,6 +23,14 @@ const grotto = [
   ['step','bean',1418,678],
 ].map(([id,kind,x,y])=>({id,kind,x,y}))
 
+const yard = [
+  ['daisy','apple',130,330], ['sun','apple',958,181], ['bud','apple',750,663],
+  ['low','apple',340,658], ['east','apple',1130,838], ['pocket','apple',1540,657],
+  ['west','bean',221,510], ['dew','bean',234,181], ['clover','bean',540,181],
+  ['bank','bean',340,354], ['reflection','bean',750,335], ['hub','bean',850,510],
+  ['root','bean',535,752], ['rim','bean',1350,665], ['gate','bean',1375,345],
+].map(([id,kind,x,y])=>({id,kind,x,y}))
+
 class Collection {
   constructor(items) {
     this.items=items
@@ -46,7 +54,9 @@ export class Progress {
     this.garden=new Collection(garden)
     this.cavern=new Collection(cavern)
     this.grotto=new Collection(grotto)
-    this.collections={1:this.garden,3:this.cavern,4:this.grotto}
+    this.yard=new Collection(yard)
+    this.backyardComplete=false
+    this.collections={1:this.garden,3:this.cavern,4:this.grotto,5:this.yard}
     this.grottoComplete=false
     this.cavernComplete=false
     this.home=false
@@ -54,8 +64,8 @@ export class Progress {
     this.read()
   }
 
-  get apples() { return this.garden.apples+this.cavern.apples+this.grotto.apples }
-  get beans() { return this.garden.count+this.cavern.count+this.grotto.count }
+  get apples() { return Object.values(this.collections).reduce((n,c)=>n+c.apples,0) }
+  get beans() { return Object.values(this.collections).reduce((n,c)=>n+c.count,0) }
 
   // Merge before each change so a stale tab cannot undo discoveries in another tab.
   read() {
@@ -67,9 +77,9 @@ export class Progress {
     let data
     try { data=JSON.parse(raw) }
     catch { return }
-    if (![1,2,3].includes(data?.version)) {
+    if (![1,2,3,4].includes(data?.version)) {
       // An older tab should never overwrite a newer save format.
-      if (typeof data?.version==='number' && data.version>3) this.storage=null
+      if (typeof data?.version==='number' && data.version>4) this.storage=null
       return
     }
     this.garden.merge(data.levels?.garden)
@@ -77,9 +87,13 @@ export class Progress {
       this.cavern.merge(data.levels?.cavern)
       this.cavernComplete ||= data.map===true && data.home===true && data.cavernComplete===true
     }
-    if (data.version===3) {
+    if (data.version>=3) {
       this.grotto.merge(data.levels?.grotto)
       this.grottoComplete ||= data.map===true && data.home===true && data.grottoComplete===true
+    }
+    if (data.version>=4) {
+      this.yard.merge(data.levels?.yard)
+      this.backyardComplete ||= data.map===true && data.home===true && data.backyardComplete===true
     }
     this.home ||= data.home===true
     this.map ||= data.home===true && data.map===true
@@ -88,9 +102,13 @@ export class Progress {
   #save() {
     if (!this.storage) return
     const data={
-      version:3, home:this.home, map:this.map,
+      version:4, home:this.home, map:this.map,
       cavernComplete:this.cavernComplete, grottoComplete:this.grottoComplete,
-      levels:{garden:[...this.garden.collected],cavern:[...this.cavern.collected],grotto:[...this.grotto.collected]},
+      backyardComplete:this.backyardComplete,
+      levels:{
+        garden:[...this.garden.collected], cavern:[...this.cavern.collected],
+        grotto:[...this.grotto.collected], yard:[...this.yard.collected],
+      },
     }
     try { this.storage.setItem(saveKey,JSON.stringify(data)) }
     catch { this.storage=null } // Keep playing from the in-memory copy.
@@ -108,6 +126,7 @@ export class Progress {
     this.read()
     this.home=true
     this.cavernComplete ||= level===3 && this.map
+    this.backyardComplete ||= level===5 && this.map
     this.grottoComplete ||= level===4 && this.map
     this.#save()
   }

@@ -502,11 +502,86 @@ function gardenLights(c,t) {
   c.globalCompositeOperation='source-over'
 }
 
+// The green arrow disappears before the jets start. All three states use a
+// different silhouette so the crossing can be read without relying on color.
+function sprinkler(c,s,state,t) {
+  c.save()
+  c.translate(s.x,s.y)
+  const dry=state==='dry', wet=state==='wet'
+  const steel='#173d51'
+  const metal=fade(c,27,57,'#bff9ff','#3f96ad','#224065')
+  oval(c,0,49,47,11,'#54230057')
+  oval(c,0,45,38,12,metal,steel,4)
+  shape(c,'M-18 42 V23 H18 V42 Q0 55 -18 42',metal,steel,4)
+  oval(c,0,26,29,12,fade(c,15,39,'#f7fcff','#42b2e0'),steel,4)
+  for(let i=-1;i<=1;i++) oval(c,i*14,25,4,4,steel)
+  if (wet) {
+    oval(c,0,-2,57,42,'#199bee66')
+    for (let i=-2;i<=2;i++) {
+      const x=i*26
+      const y=-48+Math.abs(i)*13+6*sin(11*t+i)
+      c.beginPath()
+      c.moveTo(i*7,24)
+      c.quadraticCurveTo(x*.65,y-42,x,y)
+      c.lineWidth=12
+      c.strokeStyle='#0965ac'
+      c.stroke()
+      c.lineWidth=7
+      c.strokeStyle='#71ecff'
+      c.stroke()
+      const p=(t*2.7+i*.17+1)%1
+      oval(c,x*(1+.17*p),y+52*p*p,6,9,'#99fcff','#136ba3',2)
+      oval(c,x*(1+.17*p)-2,y+52*p*p-2,2.4,4,'white')
+    }
+    star(c,26,-35,8+4*sin(t*10),'white')
+  } else {
+    c.translate(0,-35+(dry?0:4*sin(t*10)))
+    halo(c,0,0,53,dry?'#d9ff8bbd':'#ffae29ce')
+    if (dry) {
+      shape(c,'M-30 -10 H3 V-23 L33 0 L3 23 V10 H-30Z','#67c428','#2b551a',7)
+      shape(c,'M-30 -10 H3 V-23 L33 0 L3 23 V10 H-30Z',null,'#fffcd5',3)
+    } else {
+      shape(c,'M0 -34 L36 24 H-36 Z','#ffcb21','#9f3707',5)
+      shape(c,'M0 -14 V2',null,'#792109',8)
+      oval(c,0,13,4,4,'#792109')
+      for(let i=-1;i<=1;i+=2) oval(c,i*31,45+3*sin(t*13),5,8,'#7af7ff','#1b6ca4',2)
+    }
+  }
+  c.restore()
+}
+
+function backyard(c,game) {
+  const t=reduced.matches?0:game.time
+  for(const [x,y] of [[542,365],[1165,622]]) {
+    c.save()
+    const phase=(t*.65+x)%1
+    c.globalAlpha=.68*(1-phase)
+    oval(c,x,y,10+78*phase,4+24*phase,null,'#ddfcff',3)
+    c.restore()
+    star(c,x-73,y-38,6+5*sin(4*t+x),'#fffddc')
+    star(c,x+58,y+29,6+5*cos(4*t+y),'#fffddc')
+  }
+  for(const [i,s] of game.sprinklers.entries()) sprinkler(c,s,game.spray(i),t)
+  if (game.state==='ready') {
+    c.save()
+    const label=new Path2D()
+    label.roundRect(357,390,376,63,31)
+    paint(c,label,fade(c,390,453,'#fffff2','#dcff96'),'#325d11',5)
+    c.font='700 33px Fredoka, sans-serif'
+    c.textAlign='center'
+    c.textBaseline='middle'
+    c.fillStyle='#27430c'
+    c.fillText('Go on green arrows!',545,420,350)
+    c.restore()
+  }
+}
+
 export function draw(c,game,fx) {
   const t=game.time
   c.clearRect(0,0,1672,941)
   c.lineJoin=c.lineCap='round'
-  if (game.level>=3) underground(c,game,t)
+  if (game.level===5) backyard(c,game)
+  else if (game.level>=3) underground(c,game,t)
   else gardenLights(c,t)
   for(const [i,s] of game.snacks.entries()) {
     if(s.eaten) continue

@@ -76,7 +76,7 @@ button:focus-visible { outline:4px solid #fdf996; outline-offset:2px; }
 }
 #scroll {
   position:absolute; left:43%; top:27%; width:11.2%; aspect-ratio:16/9;
-  background:url('/trails.png') center / cover; border-radius:8% / 14%;
+  background:url('/world.png') center / cover; border-radius:8% / 14%;
   will-change:transform; transform:rotate(-13deg); box-shadow:0 0 0 .2cqw #8c421b,0 .45cqw .6cqw #3f180aba,0 0 2cqw #ffdf63;
 }
 @media(prefers-reduced-motion:no-preference) {
@@ -90,7 +90,7 @@ button:focus-visible { outline:4px solid #fdf996; outline-offset:2px; }
   box-shadow:inset 0 .09em #fffbd2,0 .1em #965023,0 .18em .26em #2c0d0980;
 }
 #map, #replay { position:absolute; bottom:4%; transform:translateX(-50%); }
-#replay { left:86.7%; }
+#replay { left:86%; font-size:2.48cqw; }
 #map { left:61.5%; }
 #map, [aria-pressed=true] .pill { background:linear-gradient(#efff9c,#acd638 80%); }
 #map::before {
@@ -107,13 +107,14 @@ button:focus-visible { outline:4px solid #fdf996; outline-offset:2px; }
 #places { position:absolute; inset:0; pointer-events:none }
 #places button {
   pointer-events:auto;
-  position:absolute; top:24%; width:21.8%; height:47%; border-radius:20%;
+  position:absolute; top:18%; width:25%; height:35%; transform:translateX(-50%); border-radius:20%;
   background:transparent; display:flex; align-items:flex-end; justify-content:center;
 }
-[data-place="1"] {left:5.25%}
-[data-place="2"] {left:27.75%}
-[data-place="3"] {left:50.25%}
-[data-place="4"] {left:72.75%}
+[data-place="1"] {left:22%}
+[data-place="2"] {left:49.5%}
+[data-place="3"] {left:77.5%}
+#places [data-place="4"] {left:64.7%; top:56%}
+#places [data-place="5"] {left:35%; top:56%}
 #places .pill {font-size:2.4cqw; display:flex; gap:.32em; align-items:center; padding:.2em .52em .23em .25em; min-width:7.7em}
 #places b {
   background:#843d13; color:#fff3c9; width:1.36em; line-height:1.36em;
@@ -122,7 +123,7 @@ button:focus-visible { outline:4px solid #fdf996; outline-offset:2px; }
 #places button:not(.new) span::after { content:'✓'; color:#356406; font-size:.86em; margin-left:auto }
 #places .new span::after { content:'★'; color:#814713; margin-left:auto }
 #places button:hover span, #places button:focus-visible span {filter:brightness(1.08)}
-#places div {position:absolute; width:100%; top:16%; text-align:center; font-size:2.45cqw}
+#places div {position:absolute; width:100%; top:11.3%; text-align:center; font-size:2.4cqw}
 #pause.close::after, #board:not(.inside) #map::after {
   content:""; position:absolute; inset:-.3em; min-height:40px;
 }

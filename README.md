@@ -1,10 +1,10 @@
 # Worm Quest
 
-Three underground mazes, a cozy home and a treasure map built in JavaScript with Phaser 4 and Vite. Guide the worm to the glowing HOME door in the upper right. There is no snack quota.
+Three underground mazes, a sunny Backyard, a cozy home and a treasure map built in JavaScript with Phaser 4 and Vite. Guide the worm to the glowing HOME door in the upper right. There is no snack quota.
 
 ## Status
 
-**Version** v0.6.0
+**Version** v0.7.0
 
 **Live** [Play Worm Quest](https://polarispixels.github.io/worm-quest/)
 
@@ -17,19 +17,20 @@ Check the version beside WORM QUEST on any level or open Pause.
 - Tap a direction, swipe on the maze, or use the arrow keys or WASD. The worm moves until it reaches a wall or hiding hole. Landscape works best.
 - Choose a turn early to take the next opening. The queued button turns gold. At a wall, the worm waits as long as you need. Turn or reverse to move again. Bugs can still catch you there.
 - From the starting position, Up takes the first opening to the left. Down heads toward the lower tunnels.
-- Apples and golden beans each add one bean. The apple counter tracks apples eaten. Each snack counts once, even after a catch or replay. Each maze has its own Golden Apple. Collect all 3 apples and 8 beans in the Garden, 4 apples and 9 beans in the Crystal Cavern, or 5 apples and 10 beans in the Mushroom Grotto. Take as many tries as you like. Pause shows progress in the current maze. Home and the map show all three collections and combined totals.
+- Apples and golden beans each add one bean. The apple counter tracks apples eaten. Each snack counts once, even after a catch or replay. Each maze has its own Golden Apple. Collect all 3 apples and 8 beans in the Garden, 4 apples and 9 beans in the Crystal Cavern, 5 apples and 10 beans in the Mushroom Grotto, or 6 apples and 9 beans in the Backyard. Take as many tries as you like. Pause shows progress in the current maze. The map shows each collection. Home shows the combined totals and the maze you can replay.
 - Follow a path into a dark hole to hide automatically. Wait safely as long as you like, then follow the arrow to emerge.
-- Nets and bugs end the attempt. Select Try again or press Enter. Reaching HOME takes you straight into Level 2 with all your snacks.
+- Nets, bugs and sprinkler jets end the attempt. Select Try again or press Enter. Reaching HOME takes you straight into Level 2 with all your snacks.
 - Open the chest with a tap, click, Enter or Space. Discover the crown and treasure map. Tap the open chest to see the shower again. Choose Play garden or press R to restart the garden with your snacks.
-- Choose Treasure map or press M. Tap a landmark, or steer with Left and Right and press Enter or Space to visit. Close the map with × or Escape to return to the same spot. After unlocking the map you can also open it from any maze.
+- Choose Treasure map or press M. Tap a landmark, or steer with the arrow keys and press Enter or Space to visit. Close the map with × or Escape to return to the same spot. After unlocking the map you can also open it from any maze.
 - Pick **3 Cavern** for a tougher route with three patrolling beetles. Enter a glowing blue spiral to pop out of its twin. Press Left to leave the tunnel, or go back into it to travel in reverse. The plain dark holes still hide you safely.
 - Pick **4 Grotto** to meet the purple lightning bug. It sleeps until you move and gives you a three-second head start. It can turn at junctions, but you are faster. Circle around, hide in a dark hole or take a blue spiral to shake it off. A question mark means it has lost your trail.
+- Pick **5 Backyard** to weave through tall grass around two puddles. Wait at the bend before a sprinkler. A green arrow means go. A triangle means the jets are coming. You can finish crossing during the warning.
 - Reach HOME in a maze to earn a checkmark on the map. Use the replay button or press R after finishing to try it again. Taking a shortcut home through the map or Pause leaves the checkmark for another run.
 - Tap pause or press P or Escape to pause and resume. Switch away from the game during a run to auto-pause.
 
 ## Saved progress
 
-Once you reach Home, you can go back there from Pause. Future visits start at Home. Your browser saves each pickup, Home, the map and completed mazes on this device. Existing saves with the map unlocked already have access to the Cavern and Grotto. Each Golden Apple stays on display at Home and on the map. Replaying resets movement and bugs, keeping your collection. Reloading ends the current attempt.
+Once you reach Home, you can go back there from Pause. Future visits start at Home. Your browser saves each pickup, Home, the map and completed mazes on this device. Existing saves with the map unlocked already have access to the Cavern, Grotto and Backyard. Each Golden Apple counts toward your awards at Home and stays on its landmark. Replaying resets movement and bugs, keeping your collection. Reloading ends the current attempt.
 
 There is no account or sync between browsers. Clearing site data removes the save. If storage is unavailable, progress lasts until the page closes or reloads.
 
@@ -47,6 +48,7 @@ Tested with Node.js 24.14. From the project folder, run `npm ci` for a clean ins
 - [Release history](CHANGELOG.md) and [deployment and rollback](docs/deployment.md)
 - [Game and hosting decisions](docs/decisions/0001-game-and-hosting.md) and [saved progress](docs/decisions/0002-saved-progress.md)
 - [Crystal Cavern and travel tunnels](docs/decisions/0003-crystal-cavern.md) and [the Grotto chase](docs/decisions/0004-grotto-chase.md)
+- [Backyard and sprinklers](docs/decisions/0005-backyard.md)
 - [Environment](.env.example), [licenses and sources](docs/licenses.md) and [art notes](ART.md)
 - [Issues](https://github.com/polarispixels/worm-quest/issues)
 
@@ -69,5 +71,11 @@ Head right into the spiral. From the lower spiral, go left to the first upward t
 <details><summary>Mushroom Grotto route home</summary>
 
 Go left, up and right into the blue spiral. Leave the other spiral to the left. Take the first upward turn, go right, then up and right to HOME.
+
+</details>
+
+<details><summary>Backyard route home</summary>
+
+Go right until you stop, then up until you stop. Wait for a green arrow. Go right under the sunflower to reach HOME.
 
 </details>

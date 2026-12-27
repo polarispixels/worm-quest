@@ -11,4 +11,4 @@ The [lockfile](../package-lock.json) pins exact versions. Vite copies [third-par
 | [Fredoka via Fontsource](https://fontsource.org/fonts/fredoka) | Local Latin font files, weights 600 and 700 | SIL Open Font License 1.1 |
 | [Vite](https://github.com/vitejs/vite) | Development server, build and module preload helper | MIT for Vite core |
 
-The six background illustrations use the supplied game mock-up and built-in image generation. [Art notes](../ART.md) record their sources and prompts. The project draws the worm, beetles, snacks and effects in code. The game uses no external datasets or remote font services.
+The seven background illustrations use the supplied game mock-up and built-in image generation. [Art notes](../ART.md) record their sources and prompts. The project draws the worm, beetles, snacks and effects in code. The game uses no external datasets or remote font services.

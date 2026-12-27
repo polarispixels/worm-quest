@@ -294,7 +294,7 @@ test('invalid or blocked saves are safe, and newer formats survive untouched',()
     assert.equal(progress.garden.count,0)
     assert.equal(progress.home,false)
   }
-  const future='{"version":4}'
+  const future='{"version":99}'
   storage.setItem(saveKey,future)
   const blocked=()=>{throw Error('blocked')}
   for(const target of [storage,{getItem:blocked,setItem:blocked},{setItem:blocked,getItem:()=>null}]) {
@@ -362,7 +362,7 @@ test('the original save unlocks the cavern and merges progress between mazes and
   assert.equal(saved.garden.count,3)
   assert.equal(saved.cavern.count,1)
   assert.equal(saved.cavernComplete,false)
-  assert.equal(JSON.parse(storage.getItem(saveKey)).version,3)
+  assert.equal(JSON.parse(storage.getItem(saveKey)).version,4)
   assert.deepEqual([new Quest(saved).apples,new Quest(saved,3).apples],[2,0])
 })
 
@@ -652,4 +652,111 @@ test('Grotto snacks and its Golden Apple are reachable over real attempts with t
   assert.ok(replay.progress.grotto.golden)
   assert.equal(replay.progress.garden.golden,false)
   assert.equal(replay.progress.cavern.golden,false)
+})
+
+function yard(storage=memory()) {
+  const p=new Progress(storage)
+  if (!p.map) { p.unlockHome(); p.unlockMap() }
+  return new Quest(p,5)
+}
+
+test('older maps open the Backyard, another tab preserves its progress and earlier awards',()=>{
+  for (const version of [1,2,3]) {
+    const store=memory()
+    const grotto=new Progress().grotto.items.map(s=>s.id)
+    store.setItem(saveKey,JSON.stringify({version,home:true,map:true,grottoComplete:true,
+      levels:{garden:['root'],cavern:['gate'],grotto}}))
+    const other=new Progress(store)
+    const g=yard(store)
+    assert.equal(g.level,5)
+    follow(g,'bend hub wait')
+    g.tick(30)
+    assert.equal(g.state,'running')
+    cross(g,0)
+    follow(g,'gate home')
+    assert.equal(g.replayLevel,5)
+    assert.equal(g.level,2)
+    other.collect('middle')
+    const p=new Progress(store)
+    assert.ok(p.backyardComplete)
+    assert.equal(p.yard.count,2)
+    assert.equal(p.garden.count,2)
+    assert.equal(p.cavern.count,version>=2?1:0)
+    assert.equal(p.grotto.golden,version===3)
+    assert.equal(p.grottoComplete,version===3)
+    assert.equal(p.beans,4+(version>=2?1:0)+(version===3?15:0))
+  }
+})
+
+// Wait through a full spray until the sprinkler retracts.
+function cross(g,index) {
+  until(g,()=>g.spray(index)==='wet')
+  until(g,()=>g.spray(index)==='dry')
+}
+
+test('sprinklers warn first, pause freezes the cycle and getting soaked keeps snacks',()=>{
+  for (const [i,path] of ['bend hub wait','fork low root base'].entries()) {
+    const store=memory()
+    const g=yard(store)
+    g.tick(18)
+    follow(g,path)
+    cross(g,i)
+    until(g,()=>g.spray(i)==='warning')
+    g.pause()
+    const time=g.time
+    g.tick(13)
+    assert.equal(g.time,time)
+    g.pause()
+    g.tick(1)
+    assert.equal(g.spray(i),'warning')
+    g.steer('right')
+    g.tick(3)
+    assert.equal(g.state,'soaked')
+    const stopped=g.time
+    g.tick(30)
+    assert.equal(g.time,stopped)
+    const retry=yard(store)
+    assert.ok(retry.beans>0)
+    assert.equal(retry.beans,g.beans)
+    assert.equal(retry.progress.backyardComplete,false)
+  }
+})
+
+test('real dry routes around both puddles earn the Backyard Golden Apple',()=>{
+  const store=memory()
+  follow(yard(store),'fork patch')
+  follow(yard(store),'fork high bud daisy')
+  follow(yard(store),'fork high arch sunny')
+  follow(yard(store),'bend arch')
+  follow(yard(store),'bend budEnd')
+  const north=yard(store)
+  follow(north,'bend hub wait')
+  cross(north,0)
+  follow(north,'gate home')
+  const south=yard(store)
+  follow(south,'fork low root base')
+  cross(south,1)
+  follow(south,'foot east rim tip')
+  south.steer('down')
+  south.tick(2)
+  assert.equal(south.state,'award')
+  assert.deepEqual([south.apples,south.beans],[6,15])
+  const replay=yard(store)
+  assert.ok(replay.progress.yard.golden && replay.progress.backyardComplete)
+  assert.equal(replay.progress.garden.golden,false)
+  assert.ok(replay.snacks.every(s=>s.eaten))
+})
+
+test('even a last-moment green arrow allows a full crossing from either waiting bend',()=>{
+  for (const [i,path] of ['bend hub wait','fork low root base'].entries()) {
+    const g=yard()
+    follow(g,path)
+    cross(g,i)
+    g.tick(3.96)
+    assert.equal(g.spray(i),'dry')
+    g.steer('right')
+    g.tick(2.55)
+    assert.equal(g.state,'running')
+    assert.ok(g.pos.x>g.sprinklers[i].x+55)
+  }
 })

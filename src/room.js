@@ -39,20 +39,21 @@ export function trophy(c,progress,x,y,t,name,scale=1) {
   c.strokeStyle='#71360c'
   c.fillStyle=progress.golden?'#ffe481':'#ffedc1'
   c.beginPath()
-  c.roundRect(-154,-40,308,80,40)
+  const half=name?154:94
+  c.roundRect(-half,-36,2*half,72,36)
   c.fill()
   c.stroke()
   c.fillStyle='#63290b'
   c.font='700 30px Fredoka, sans-serif'
   c.textBaseline='middle'
   c.textAlign='center'
-  const label=name+' '+progress.count+' / '+progress.total
-  c.fillText(label,33,-1,214)
-  snack(c,'gold',-111,3,.98,true)
+  const label=(name?name+' ':'')+progress.count+' / '+progress.total
+  c.fillText(label,31,-1,2*half-88)
+  snack(c,'gold',40-half,3,.93,true)
   if (progress.golden) {
     c.globalCompositeOperation='lighter'
-    glitter(c,-137,-16,11+4*sin(4*t))
-    glitter(c,-86,23,10-5*sin(4*t))
+    glitter(c,14-half,-16,11+4*sin(4*t))
+    glitter(c,65-half,23,10-5*sin(4*t))
   }
   c.restore()
 }
@@ -161,13 +162,15 @@ export function drawRoom(c,game,garden,opened) {
   visitor.state=leap>.2?'won':'visiting'
   worm(c,visitor,now)
   c.restore()
-  const greeting=game.replayLevel===4?'Grotto clear!':game.replayLevel===3?'Cavern clear!'
+  const greeting=game.replayLevel===5?'Backyard clear!':game.replayLevel===4?'Grotto clear!':game.replayLevel===3?'Cavern clear!'
     :game.discovery?'A treasure map!':'Welcome home!'
   if (age>=1.3) bubble(c,426,478,greeting,445)
   if (game.progress.map) {
-    trophy(c,game.progress.garden,149,857,now,'Garden',.79)
-    trophy(c,game.progress.cavern,408,857,now,'Cavern',.79)
-    trophy(c,game.progress.grotto,667,857,now,'Grotto',.79)
+    const collections=Object.values(game.progress.collections)
+    const earned=collections.filter(p=>p.golden).length
+    trophy(c,{count:earned,total:collections.length,golden:earned===collections.length},210,857,now,'Awards',1.13)
+    const name=['','Garden','','Cavern','Grotto','Backyard'][game.replayLevel]
+    trophy(c,game.collection,588,857,now,name,1.13)
   } else trophy(c,game.progress.garden,410,857,now,'Garden')
 
   if (motion && age>=0 && age<.84) {

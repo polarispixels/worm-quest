@@ -4,6 +4,17 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-26
+
+### Added
+
+- Level 5, the Backyard. Follow the paths around two puddles to the sunflower door. Find six apples and nine beans to earn another Golden Apple.
+- Two sprinklers with green arrows, warning triangles and water jets. A splash ends the attempt and keeps your snacks.
+
+### Changed
+
+- The treasure map now has two rows with snack counts beside each maze. Home shows your award total and the collection for the maze you can replay. Earlier saves keep their progress.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
@@ -74,7 +85,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Arrow keys, WASD, swipe and on-screen controls, pause, retry and a win screen at HOME.
 - Automated tests and a GitHub Pages build.
 
-[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/polarispixels/worm-quest/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/polarispixels/worm-quest/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/polarispixels/worm-quest/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/polarispixels/worm-quest/compare/v0.3.0...v0.4.0

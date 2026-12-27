@@ -5,7 +5,15 @@ import { width, height } from './quest.js'
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 const {sin,PI} = Math
 // Each stop sits just above the label of its painted landmark.
-const path = u=>({x:270+376*u,y:530-55*sin(PI*u)**4+11*sin(4*PI*u)})
+const stops=[[368,397],[828,397],[1296,397],[1082,753],[586,753]]
+function path(u) {
+  const i=Math.floor(u), f=u-i
+  const [x,y]=stops[i]
+  const [endX,endY]=stops[i+1] || stops[i]
+  // Skirt the right edge of the Cavern label before turning back to the Grotto.
+  if (i===2) return {x:x+183*sin(PI*f)+(endX-x)*f**3,y:y+(endY-y)*f**2}
+  return {x:x+(endX-x)*f,y:y-46*sin(PI*f)**2+9*sin(4*PI*f)}
+}
 
 export class Travel {
   constructor(level) {
@@ -14,6 +22,14 @@ export class Travel {
     this.facing=level===1?1:-1
     this.time=0
     this.enter=false
+  }
+
+  neighbor(dir) {
+    const n=this.level
+    if (dir==='up') return n===4?3:n===5?2:n
+    if (dir==='down') return n===1?5:n<=3?4:n
+    if (dir==='left') return [1,1,2,5,5][n-1]
+    return [2,3,4,4,4][n-1]
   }
 
   choose(level,enter) {
@@ -41,7 +57,7 @@ export function drawMap(c,game,garden,travel) {
   c.save()
   c.lineCap=c.lineJoin='round'
   c.beginPath()
-  for(let i=0;i<=120;i++) {
+  for(let i=0;i<=(stops.length-1)*40;i++) {
     const {x,y}=path(i/40)
     c.lineTo(x,y)
   }
@@ -53,7 +69,7 @@ export function drawMap(c,game,garden,travel) {
   c.strokeStyle='#a54a1a'
   c.stroke()
   c.setLineDash([])
-  for(const u of [0,1,2,3]) {
+  for(const u of stops.keys()) {
     const {x,y}=path(u)
     c.fillStyle='#ffdf56'
     c.strokeStyle='#763716'
@@ -65,7 +81,7 @@ export function drawMap(c,game,garden,travel) {
   }
 
   const {x,y}=path(travel.position)
-  const sign=travel.facing
+  const sign=travel.facing*(travel.position>=2.5?-1:1)
   c.save()
   c.translate(x+sign*58,y-38+4*sin(t*5))
   c.scale(1.16,1.16)
@@ -74,13 +90,15 @@ export function drawMap(c,game,garden,travel) {
     trail:Array.from({length:62},(_,i)=>({x:-sign*i*2,y:19*(1-Math.exp(-i/7))}))
   },t)
   c.restore()
-  halo(c,582,410,75+9*sin(t*4),'#ffbe2255')
-  star(c,245,401,11+6*sin(t*3))
-  star(c,1055,284,12-5*sin(t*3))
-  star(c,1366,311,10+6*sin(t*4))
-  trophy(c,game.progress.garden,426,761,t,'Garden')
-  trophy(c,game.progress.cavern,836,761,t,'Cavern')
-  trophy(c,game.progress.grotto,1246,761,t,'Grotto')
+  halo(c,765,306,75+9*sin(t*4),'#ffbe2255')
+  star(c,362,291,11+6*sin(t*3))
+  star(c,1322,217,12-5*sin(t*3))
+  star(c,1150,605,10+6*sin(t*4))
+  star(c,630,560,12+5*sin(t*4))
+  for(const [level,collection] of Object.entries(game.progress.collections)) {
+    const [sx,sy]=stops[level-1]
+    trophy(c,collection,sx-124,sy-180,t,'')
+  }
   c.restore()
   header(c,garden,game.progress,'Map')
 }
