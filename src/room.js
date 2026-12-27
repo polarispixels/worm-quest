@@ -31,9 +31,10 @@ export function header(c, garden, stats, label='Level 2') {
   c.restore()
 }
 
-export function trophy(c,progress,x,y,t,name) {
+export function trophy(c,progress,x,y,t,name,scale=1) {
   c.save()
   c.translate(x,y)
+  c.scale(scale,scale)
   c.lineWidth=5
   c.strokeStyle='#71360c'
   c.fillStyle=progress.golden?'#ffe481':'#ffedc1'
@@ -160,10 +161,14 @@ export function drawRoom(c,game,garden,opened) {
   visitor.state=leap>.2?'won':'visiting'
   worm(c,visitor,now)
   c.restore()
-  const greeting=game.clearedCavern?'Cavern clear!':game.discovery?'A treasure map!':'Welcome home!'
+  const greeting=game.replayLevel===4?'Grotto clear!':game.replayLevel===3?'Cavern clear!'
+    :game.discovery?'A treasure map!':'Welcome home!'
   if (age>=1.3) bubble(c,426,478,greeting,445)
-  trophy(c,game.progress.garden,208,857,now,'Garden')
-  if (game.progress.map) trophy(c,game.progress.cavern,537,857,now,'Cavern')
+  if (game.progress.map) {
+    trophy(c,game.progress.garden,149,857,now,'Garden',.79)
+    trophy(c,game.progress.cavern,408,857,now,'Cavern',.79)
+    trophy(c,game.progress.grotto,667,857,now,'Grotto',.79)
+  } else trophy(c,game.progress.garden,410,857,now,'Garden')
 
   if (motion && age>=0 && age<.84) {
     const burst=age<.22 ? age/.22 : 1-(age-.22)/.62

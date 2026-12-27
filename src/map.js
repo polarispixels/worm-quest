@@ -5,7 +5,7 @@ import { width, height } from './quest.js'
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 const {sin,PI} = Math
 // Each stop sits just above the label of its painted landmark.
-const path = u=>({x:366+466*u,y:534-57*sin(PI*u)**4+12*sin(4*PI*u)})
+const path = u=>({x:270+376*u,y:530-55*sin(PI*u)**4+11*sin(4*PI*u)})
 
 export class Travel {
   constructor(level) {
@@ -25,7 +25,7 @@ export class Travel {
   tick(dt) {
     this.time+=dt
     const target=this.level-1
-    const step=reduced.matches?1:dt/.55
+    const step=reduced.matches?1:dt/.44
     if (Math.abs(target-this.position)<=step) {
       this.position=target
       return this.enter
@@ -41,7 +41,7 @@ export function drawMap(c,game,garden,travel) {
   c.save()
   c.lineCap=c.lineJoin='round'
   c.beginPath()
-  for(let i=0;i<=80;i++) {
+  for(let i=0;i<=120;i++) {
     const {x,y}=path(i/40)
     c.lineTo(x,y)
   }
@@ -53,7 +53,7 @@ export function drawMap(c,game,garden,travel) {
   c.strokeStyle='#a54a1a'
   c.stroke()
   c.setLineDash([])
-  for(const u of [0,1,2]) {
+  for(const u of [0,1,2,3]) {
     const {x,y}=path(u)
     c.fillStyle='#ffdf56'
     c.strokeStyle='#763716'
@@ -74,11 +74,13 @@ export function drawMap(c,game,garden,travel) {
     trail:Array.from({length:62},(_,i)=>({x:-sign*i*2,y:19*(1-Math.exp(-i/7))}))
   },t)
   c.restore()
-  halo(c,767,384,75+9*sin(t*4),'#ffbe2255')
-  star(c,347,352,11+6*sin(t*3))
-  star(c,1354,229,12-5*sin(t*3))
-  trophy(c,game.progress.garden,366,735,t,'Garden')
-  trophy(c,game.progress.cavern,1285,735,t,'Cavern')
+  halo(c,582,410,75+9*sin(t*4),'#ffbe2255')
+  star(c,245,401,11+6*sin(t*3))
+  star(c,1055,284,12-5*sin(t*3))
+  star(c,1366,311,10+6*sin(t*4))
+  trophy(c,game.progress.garden,426,761,t,'Garden')
+  trophy(c,game.progress.cavern,836,761,t,'Cavern')
+  trophy(c,game.progress.grotto,1246,761,t,'Grotto')
   c.restore()
   header(c,garden,game.progress,'Map')
 }

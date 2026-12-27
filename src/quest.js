@@ -1,10 +1,11 @@
+import { Chaser } from './chaser.js'
 import { Progress } from './progress.js'
 
 // World coordinates follow the centre lines of the painted 1672 × 941 garden.
 export const width = 1672, height = 941
 export const directions = { left: [-1,0], right: [1,0], up: [0,-1], down: [0,1] }
 export const opposite = { left:'right', right:'left', up:'down', down:'up' }
-export const speed = 104
+export const speed = 114
 const lateTurn = speed * .32 // Keep about a third of a second to correct a late turn.
 const points = {
   start:[605,528], bend:[719,528], shortcut:[719,452], underNet:[1180,452],
@@ -69,6 +70,25 @@ export const cavernMaze=buildMaze({
   'center crossing rise rim shelf eastDen',
 ])
 
+export const grottoMaze=buildMaze({
+  crown:[128,181], summit:[786,181], bend:[1048,181], crest:[1280,181],
+  cap:[360,343], blueWest:[640,343], hub:[786,343], nook:[1048,343],
+  lip:[1280,343], gate:[1464,343], home:[1522,343],
+  west:[128,510], fork:[360,510], start:[540,510], stem:[690,510], elbow:[786,510],
+  river:[1023,510], pond:[1280,510], rim:[1464,510],
+  low:[360,678], trail:[564,678], shade:[690,678], eastDen:[856,678],
+  root:[1023,678], step:[1280,678], blueEast:[1540,678],
+  westDen:[305,838], moss:[564,838], creek:[1023,838], lake:[1280,838],
+},[
+  'west crown summit hub nook bend crest lip gate home',
+  'blueWest cap fork low trail shade stem',
+  'west fork start stem elbow hub',
+  'gate rim pond river root creek',
+  'westDen moss creek lake step pond',
+  'trail moss', 'eastDen root', 'step blueEast',
+])
+
+const boards={1:maze,3:cavernMaze,4:grottoMaze}
 const pairs={blueWest:'blueEast',blueEast:'blueWest'}
 const cavernNets=[{x:742,y:670},{x:968,y:832}]
 export const holes = ['nest','burrow','westDen','eastDen']
@@ -80,12 +100,13 @@ const point = ({x,y}) => ({x,y})
 export class Quest {
   constructor(progress=new Progress(), level=1) {
     this.progress = progress
-    const cave = level===3 && progress.map
-    this.level = cave ? 3 : 1
-    this.collection = cave ? progress.cavern : progress.garden
-    this.nets = cave ? cavernNets : nets
+    this.level = progress.map && boards[level] ? level : 1
+    this.replayLevel = this.level
+    this.board = boards[this.level]
+    this.collection = progress.collections[this.level]
+    this.nets = this.level===4 ? [] : this.level===3 ? cavernNets : nets
     this.state = 'ready'
-    this.at = cave ? cavernMaze.start : maze.start
+    this.at = this.board.start
     this.pos = point(this.at)
     this.dir = 'right'
     this.queue = null
@@ -94,7 +115,8 @@ export class Quest {
     this.openedAt = null
     const {items,collected}=this.collection
     this.snacks = items.map(s=>({...s,get eaten() { return collected.has(s.id) }}))
-    this.bugs = cave ? [
+    if (this.level===4) this.chaser = new Chaser(this.board)
+    this.bugs = this.chaser ? [] : this.level===3 ? [
       beetle(1470,504,1085,1518,81), beetle(810,175,685,1080,70), beetle(719,336,590,912,66),
     ] : [beetle(655,194,452,841,77),beetle(1210,821,906,1415,87)]
     this.trail = Array.from({length:81}, (_,i)=>({x:this.pos.x-2*i,y:this.pos.y}))
@@ -112,7 +134,6 @@ export class Quest {
   visitHome() {
     if (!this.progress.home) return
     this.queue = null
-    this.clearedCavern = this.level===3
     this.level = 2
     this.state = this.progress.map ? 'treasure' : 'room'
     this.enteredAt = this.time
@@ -182,23 +203,25 @@ export class Quest {
     this.to = null
     const {id,ways} = this.at
     if (id === 'home') {
-      this.progress.unlockHome(this.level===3)
+      this.progress.unlockHome(this.level)
       this.visitHome()
       return
     }
     if (pairs[id]) {
-      this.at = cavernMaze[pairs[id]]
+      this.at = this.board[pairs[id]]
       this.pos = point(this.at)
       this.trail = [point(this.pos)]
       this.dir = 'left'
       this.queue = null
       this.state = 'landed'
       this.warpedAt = this.time
+      this.chaser?.loseTrail(this)
       this.events.push('warp')
     } else if (holes.includes(id)) {
       this.state = 'hidden'
       this.queue = null
       this.trail = [point(this.pos)]
+      this.chaser?.loseTrail(this)
       this.events.push('hide')
     } else if (this.queue && ways[this.queue]) {
       this.go(this.queue)
@@ -225,6 +248,7 @@ export class Quest {
       }
       return
     }
+    this.chaser?.advance(this,dt)
     for (const bug of this.bugs) {
       bug.x += bug.pace * dt * bug.dir
       if (bug.x <= bug.min || bug.x >= bug.max) {
@@ -246,7 +270,7 @@ export class Quest {
       if (dist(p,this.to) < 0.01) this.arrive()
     }
     if (this.state !== 'running') return
-    if (this.bugs.some(b => Math.hypot((b.x-p.x)/55,(b.y-p.y)/39) < 1))
+    if (this.chaser?.catches(p) || this.bugs.some(b => Math.hypot((b.x-p.x)/55,(b.y-p.y)/39) < 1))
       return this.finish('caught')
     if (this.nets.some(n => Math.abs(n.x-p.x)<46 && Math.abs(n.y-p.y)<42))
       return this.finish('net')

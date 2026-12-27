@@ -31,6 +31,12 @@ Create a 16:9 overhead view of a honey cream parchment scroll on the warm wood t
 
 ### Three stops and the Crystal Cavern
 
-The built-in image generation tool used the original map to illustrate `public/atlas.png`. Keep the parchment and compass. Fit three miniature islands side by side with the Garden on the left, Home in the middle and a lantern-lit crystal cave on the right. Leave the lower third clear for the names and two collections.
+The built-in image generation tool used the original map to illustrate the three-stop map in v0.5.0. Keep the parchment and compass. Fit three miniature islands side by side with the Garden on the left, Home in the middle and a lantern-lit crystal cave on the right. Leave the lower third clear for the names and two collections.
 
 For `public/cavern.png` the tool followed a 1672 × 941 drawing of the new paths. The three-stop map supplied the cavern palette and the Garden supplied the lighting reference. Keep the tunnel geometry and honey-colored floor. Paint raised indigo rock walls with teal moss, glowing violet crystals, tiny mushrooms and amber lanterns. Put a warm round door and HOME sign in the upper right. Leave the blue spirals, dark holes, hazards, snacks and controls for the game to draw.
+
+### Mushroom Grotto and four destinations
+
+The built-in image generation tool extended the parchment to four landmarks in `public/trails.png`. Shrink the first three islands and add a fourth with a dark teal entrance under luminous coral mushrooms. Keep the compass and acorns, leaving space above and below the landmarks for controls.
+
+For `public/grotto.png`, follow the new looping paths from a 1672 × 941 drawing. Use the fourth island as a palette reference and the Crystal Cavern as a lighting reference. Frame the honey-colored paths with dark teal rock, ferns, twisted roots, fireflies and glowing mushrooms. Give the round HOME door a spotted pink mushroom roof. The game draws the purple scarab, lightning stripe, antennae, moving feet and sleep and search cues in code.

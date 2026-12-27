@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Quest, maze, opposite, cavernMaze } from '../src/quest.js'
+import { Quest, maze, opposite, cavernMaze, grottoMaze } from '../src/quest.js'
 import { Progress, saveKey } from '../src/progress.js'
 
 function memory() {
@@ -21,7 +21,7 @@ function until(g, condition) {
   assert.fail('Stuck at ' + g.at.id + ', ' + g.state)
 }
 function follow(g, route) {
-  const board=g.level===3?cavernMaze:maze
+  const board=g.board
   for (const target of route.split(' ')) {
     const d=Object.keys(g.at.ways).find(key=>g.at.ways[key].id===target)
     assert.ok(d, g.at.id+' cannot reach '+target)
@@ -60,7 +60,7 @@ test('idle stays safe, early keys steer through to the door, no quota',()=>{
 
 test('late turn, pause, and reversing once a bean has been eaten',()=>{
   const g=start('left')
-  g.tick(.9)
+  g.tick(.84) // About 0.30 seconds past the junction at 114 px/s.
   g.steer('up')
   assert.equal(g.dir,'up')
   g.steer('right')
@@ -98,11 +98,11 @@ test('a wall waits indefinitely for a valid turn or reverse',()=>{
   }
 })
 
-test('worm moves 104 pixels per second and beetles keep their pace',()=>{
+test('worm moves 114 pixels per second and beetles keep their pace',()=>{
   const g=start('right')
   const before=g.bugs.map(b=>b.x)
   g.tick(.5)
-  assert.ok(Math.abs(g.pos.x-maze.start.x-52)<.001)
+  assert.ok(Math.abs(g.pos.x-maze.start.x-57)<.001)
   assert.deepEqual(g.bugs.map((b,i)=>Math.round((before[i]-b.x)*2)),[77,87])
 })
 
@@ -294,7 +294,7 @@ test('invalid or blocked saves are safe, and newer formats survive untouched',()
     assert.equal(progress.garden.count,0)
     assert.equal(progress.home,false)
   }
-  const future='{"version":3}'
+  const future='{"version":4}'
   storage.setItem(saveKey,future)
   const blocked=()=>{throw Error('blocked')}
   for(const target of [storage,{getItem:blocked,setItem:blocked},{setItem:blocked,getItem:()=>null}]) {
@@ -362,7 +362,7 @@ test('the original save unlocks the cavern and merges progress between mazes and
   assert.equal(saved.garden.count,3)
   assert.equal(saved.cavern.count,1)
   assert.equal(saved.cavernComplete,false)
-  assert.equal(JSON.parse(storage.getItem(saveKey)).version,2)
+  assert.equal(JSON.parse(storage.getItem(saveKey)).version,3)
   assert.deepEqual([new Quest(saved).apples,new Quest(saved,3).apples],[2,0])
 })
 
@@ -398,7 +398,7 @@ test('a timed crossing leads Home and persists completion independently of the r
   warp(g)
   follow(g,'step elbow pool crossing')
   const bug=g.bugs[0]
-  until(g,()=>bug.dir===1 && bug.x>=1140 && bug.x<1150)
+  until(g,()=>bug.dir===1 && bug.x>=1200 && bug.x<1210)
   follow(g,'rise gate home')
   assert.equal(g.level,2)
   assert.equal(g.state,'treasure')
@@ -476,7 +476,7 @@ test('all cavern snacks are reachable across attempts, with one award for each m
   const last=cavern(storage)
   upperTurn(last)
   const sentry=last.bugs[1]
-  until(last,()=>sentry.dir===1 && sentry.x>950 && sentry.x<960)
+  until(last,()=>sentry.dir===1 && sentry.x>972 && sentry.x<981)
   last.steer('up')
   last.steer('left')
   last.tick(4)
@@ -489,4 +489,167 @@ test('all cavern snacks are reachable across attempts, with one award for each m
   assert.ok(replay.snacks.every(s=>s.eaten))
   warp(replay)
   assert.equal(replay.state,'landed')
+})
+
+function grotto(storage=memory()) {
+  const p=new Progress(storage)
+  p.unlockHome()
+  p.unlockMap()
+  return new Quest(p,4)
+}
+
+test('the map in either earlier save opens the Grotto without losing earlier collections',()=>{
+  assert.equal(new Quest(new Progress(),4).level,1)
+  for(const version of [1,2]) {
+    const storage=memory()
+    storage.setItem(saveKey,JSON.stringify({version,home:true,map:true,cavernComplete:true,
+      levels:{garden:['root'],cavern:['arch','gate']}}))
+    const stale=new Progress(storage)
+    const g=new Quest(new Progress(storage),4)
+    assert.equal(g.level,4)
+    assert.equal(g.beans,0)
+    follow(g,'fork west')
+    stale.collect('hill')
+    const saved=new Progress(storage)
+    assert.equal(saved.garden.count,2)
+    assert.equal(saved.cavern.count,version===2?2:0)
+    assert.equal(saved.cavernComplete,version===2)
+    assert.equal(saved.grotto.count,1)
+    assert.equal(saved.grottoComplete,false)
+  }
+})
+
+test('the chase starts after input and a head start, pauses and catches a parked worm',()=>{
+  const g=grotto()
+  const b=g.chaser
+  g.tick(25)
+  assert.equal(g.state,'ready')
+  g.steer('left')
+  g.tick(2.8)
+  assert.deepEqual([b.x,b.y],[grottoMaze.summit.x,grottoMaze.summit.y])
+  g.tick(1.5)
+  assert.equal(g.to,null)
+  const here=[b.x,b.y]
+  g.pause()
+  g.tick(10)
+  assert.deepEqual([b.x,b.y],here)
+  g.pause()
+  const turns=new Set()
+  for(let i=0;i<1500 && g.state==='running';i++) {
+    const {x,y}=b
+    g.tick(1/60)
+    assert.ok(Math.hypot(x-b.x,y-b.y)<=b.speed/60+.001)
+    if (b.to) {
+      assert.ok(Object.values(b.at.ways).includes(b.to))
+      assert.ok(b.at.x===b.to.x ? b.x===b.at.x : b.y===b.at.y)
+      turns.add(b.at.id)
+    }
+  }
+  assert.ok(b.speed<114 && turns.size>=3)
+  assert.equal(g.state,'caught')
+  assert.equal(new Quest(g.progress,4).beans,1)
+})
+
+test('the same hunter changes its turn when the worm takes the upper loop',()=>{
+  const moving=grotto(), parked=grotto()
+  for (const g of [moving,parked]) {
+    g.steer('left')
+    g.tick(3.4)
+    assert.equal(g.chaser.to.id,'hub')
+  }
+  moving.steer('up')
+  moving.tick(2)
+  parked.tick(2)
+  assert.equal(moving.chaser.to.id,'summit')
+  assert.equal(parked.chaser.to.id,'elbow')
+})
+
+test('the hunter can reach every junction',()=>{
+  const g=grotto()
+  const b=g.chaser
+  for (const node of Object.values(grottoMaze)) {
+    // A stationary target on each arm of the graph, with the real chase speed.
+    if (['blueWest','blueEast','eastDen','westDen','home'].includes(node.id)) continue
+    const run=grotto()
+    run.steer('left')
+    run.pos={x:node.x,y:node.y}
+    run.at=node
+    run.to=null
+    run.tick(50)
+    assert.equal(run.state,'caught',node.id)
+  }
+  assert.equal(b.at.id,'summit')
+  assert.equal(cavern().chaser,undefined)
+  assert.equal(new Quest().chaser,undefined)
+})
+
+test('lose the hunter in either dark hole, then emerge without an ambush',()=>{
+  for (const route of ['fork low trail moss westDen','fork low trail moss creek root eastDen']) {
+    const g=grotto()
+    follow(g,route)
+    assert.equal(g.state,'hidden')
+    g.tick(40)
+    const b=g.chaser
+    assert.ok(Math.hypot(b.x-g.pos.x,b.y-g.pos.y)>650)
+    g.steer('left')
+    assert.equal(g.state,'hidden')
+    g.steer('right')
+    g.tick(2)
+    assert.equal(g.state,'running')
+    assert.ok(g.chaser.lost>0)
+    g.tick(1.2)
+    assert.equal(g.chaser.lost,0)
+  }
+})
+
+test('a spiral escape relocates only the worm, then a route home earns the checkmark',()=>{
+  const storage=memory()
+  const stale=grotto(storage)
+  const g=grotto(storage)
+  follow(g,'fork cap')
+  g.steer('right')
+  while (g.state==='running' && g.time<10) {
+    const {x,y}=g.chaser
+    g.tick(1/60)
+    assert.ok(Math.hypot(g.chaser.x-x,g.chaser.y-y)<2)
+  }
+  assert.equal(g.state,'landed')
+  assert.equal(g.at.id,'blueEast')
+  assert.deepEqual(g.trail,[g.pos])
+  follow(g,'step pond rim gate home')
+  assert.equal(g.level,2)
+  assert.equal(g.replayLevel,4)
+  stale.progress.collect('root')
+  const saved=new Progress(storage)
+  assert.equal(saved.grottoComplete,true)
+  assert.equal(saved.cavernComplete,false)
+  assert.equal(saved.grotto.golden,false)
+})
+
+test('Grotto snacks and its Golden Apple are reachable over real attempts with the hunter',()=>{
+  const storage=memory()
+  const north=grotto(storage)
+  follow(north,'fork west')
+  north.tick(1.8) // Lure the hunter down the middle before heading north.
+  follow(north,'crown summit hub nook bend crest lip gate home')
+  const lower=grotto(storage)
+  follow(lower,'stem shade trail moss westDen')
+  const east=grotto(storage)
+  follow(east,'fork low trail moss creek lake step')
+  east.steer('right')
+  east.tick(3)
+  assert.equal(east.state,'landed')
+  east.steer('left')
+  east.tick(2)
+  const last=grotto(storage)
+  follow(last,'fork low trail moss creek root river pond')
+  last.steer('right')
+  last.tick(2)
+  assert.equal(last.state,'award')
+  assert.deepEqual([last.apples,last.beans],[5,15])
+  const replay=grotto(storage)
+  assert.ok(replay.snacks.every(s=>s.eaten))
+  assert.ok(replay.progress.grotto.golden)
+  assert.equal(replay.progress.garden.golden,false)
+  assert.equal(replay.progress.cavern.golden,false)
 })

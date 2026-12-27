@@ -4,6 +4,18 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
+### Added
+
+- Level 4, the Mushroom Grotto, is open to everyone with the treasure map. Collect all 15 snacks for its Golden Apple or reach HOME at any snack count for a checkmark.
+- A purple bug that follows the worm around corners in the Grotto. Take the three-second head start, use a spiral or hide in a dark hole to escape.
+
+### Changed
+
+- The worm moves at 114 pixels per second in every maze, up from 104. Existing beetles keep their speeds.
+- Home and the map show all three collections. Earlier saves retain their progress.
+
 ## [0.5.0] - 2026-12-26
 
 ### Added
@@ -62,7 +74,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Arrow keys, WASD, swipe and on-screen controls, pause, retry and a win screen at HOME.
 - Automated tests and a GitHub Pages build.
 
-[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/polarispixels/worm-quest/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/polarispixels/worm-quest/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/polarispixels/worm-quest/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/polarispixels/worm-quest/compare/v0.2.1...v0.3.0

@@ -1,6 +1,6 @@
 // All characters are articulated at draw time. The head follows the route
 // and the body samples the actual distance travelled, including around bends.
-import { directions, cavernMaze } from './quest.js'
+import { directions } from './quest.js'
 const { sin,cos,PI } = Math
 const cocoa='#551c10', ink='#390f0a'
 function paint(c,p,fill,line,w=2) {
@@ -372,10 +372,7 @@ function portal(c,{x,y},t,age) {
 }
 
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)')
-function cavernLights(c,game,t) {
-  c.save()
-  if (reduced.matches) t=0
-  c.globalCompositeOperation='lighter'
+function crystalLights(c,t) {
   for(const [x,y] of [[1421,171],[1312,592],[645,418],[140,840]]) {
     halo(c,x,y,85+6*sin(3*t+x),'#ff921839')
   }
@@ -383,22 +380,111 @@ function cavernLights(c,game,t) {
     halo(c,x,y+32,88,'#6654fa4a')
     star(c,x,y,5+5*sin(3*t+x),'#c9feff')
   }
+}
+
+function mushroomLights(c,t) {
+  for (const [x,y] of [[110,710],[210,760],[245,400],[559,602],[928,233],[1188,412],[1571,592],[1462,159]]) {
+    halo(c,x,y,80+8*sin(3*t+x),'#ff8e3650')
+    for (let i=0;i<4;i++) {
+      const a=2*t+i*2+x
+      const u=x+58*cos(a*.35),v=y-39+26*sin(a*.5)
+      halo(c,u,v,11,'#ffc23695')
+      star(c,u,v,3+3*cos(a),'#fff298')
+    }
+  }
+}
+
+function underground(c,game,t) {
+  c.save()
+  if (reduced.matches) t=0
+  c.globalCompositeOperation='lighter'
+  if (game.chaser) mushroomLights(c,t)
+  else crystalLights(c,t)
   c.globalCompositeOperation='source-over'
-  for(const denId of ['westDen','eastDen']) den(c,cavernMaze[denId])
-  for(const id of ['blueWest','blueEast']) portal(c,cavernMaze[id],t,t-game.warpedAt)
+  for(const denId of ['westDen','eastDen']) den(c,game.board[denId])
+  for(const id of ['blueWest','blueEast']) portal(c,game.board[id],t,t-game.warpedAt)
   if (game.state==='landed') {
     c.translate(game.pos.x-86+5*sin(5*t),game.pos.y)
     shape(c,'M20 -9 H-2 V-22 L-27 0 L-2 22 V9 H20 Z','#cbffff','#143f7c',5)
   }
   if (game.state==='ready') {
     const label=new Path2D()
+    if (game.chaser) {
+      c.translate(267,9)
+      c.scale(.8,1)
+    }
     label.roundRect(179,384,424,64,31)
     paint(c,label,fade(c,380,447,'#ffffff','#a9faff'),'#163e72',5)
     c.font='700 31px Fredoka, sans-serif'
     c.textAlign='center'
     c.textBaseline='middle'
     c.fillStyle='#11345d'
-    c.fillText('Blue spirals teleport you!',391,415,393)
+    c.fillText(game.chaser?'Outrun the purple bug!':'Blue spirals teleport you!',391,415,393)
+  }
+  c.restore()
+}
+
+// A purple scarab with a golden lightning stripe, luminous antennae and six feet.
+function hunter(c,b,t) {
+  c.save()
+  const asleep=b.headStart>0
+  const move=!asleep && b.to && !reduced.matches
+  const beat=move?t*17:0
+  const edge='#311549'
+  c.translate(b.x,b.y)
+  shadow(c,58,10,29)
+  c.save()
+  c.scale(b.facing,1)
+  if (move) c.rotate(.34*Math.sign(b.to.y-b.y))
+  for (let i=0;i<6;i++) {
+    const x=-34+i*13
+    const foot=x+6*sin(beat+PI*i)
+    const y=29-7*Math.max(0,cos(beat+PI*i))
+    shape(c,'M'+x+' 4 Q'+(x-6)+' 19 '+foot+' '+y+' h-5',null,edge,6)
+    oval(c,foot-3,y,5,3,'#7e50c5',edge,2)
+  }
+  c.translate(0,asleep?3+2*sin(3*t):1.6*sin(beat*2))
+  oval(c,-9,5,40,19,'#4d2367',edge,3)
+  shape(c,'M-50 5 C-48 -39 14 -52 30 5 Q-11 20 -50 5Z',
+    fade(c,-34,12,'#e8a6ff','#ae53f1','#7723bf','#51208a'),edge,3)
+  shape(c,'M-41 -10 Q-32 -28 -12 -27',null,'#f4d6ff',4)
+  shape(c,'M-9 -30 L-29 -6 L-16 -7 L-25 10 L4 -15 L-9 -14 L3 -29Z',
+    fade(c,-24,12,'#fffcb4','#ffb41e'),'#854123',1.7)
+  for (const offset of [-1,1]) {
+    const x=30+offset*20
+    const h=-30+offset*3*sin(beat*.5+t)
+    shape(c,'M30 -5 Q'+(x+3)+' -35 '+x+' '+h,null,edge,4)
+    halo(c,x,h,14,'#ffb821c0')
+    oval(c,x,h,5,5,'#ffe361',edge,2)
+  }
+  oval(c,29,0,24,22,fade(c,-22,20,'#a268cc','#602c92','#34194e'),edge,3)
+  for (const offset of [-1,1]) {
+    c.save()
+    c.translate(32+offset*10,-2)
+    if (asleep) shape(c,'M-6 0 Q0 7 6 0',null,'#fff1dc',3)
+    else {
+      oval(c,0,0,8,10,'#fff8ce',edge,1.8)
+      oval(c,1,1,4.5,6.5,edge)
+      oval(c,3,-2,1.8,2,'#fff')
+      if (!b.lost) {
+        c.rotate(-offset*.43)
+        shape(c,'M-9 -9 H9',null,edge,4)
+      }
+    }
+    c.restore()
+  }
+  if (b.lost) oval(c,32,13,4,4,edge)
+  else shape(c,'M25 11 Q31 17 39 10',null,'#f8cdee',2.4)
+  c.restore()
+  if (asleep || b.lost) {
+    c.font='700 32px Fredoka, sans-serif'
+    c.textAlign='center'
+    c.lineWidth=5
+    c.strokeStyle=edge
+    c.fillStyle='#fff3ab'
+    const text=asleep?'Zz':'?'
+    c.strokeText(text,0,-39)
+    c.fillText(text,0,-39)
   }
   c.restore()
 }
@@ -420,7 +506,7 @@ export function draw(c,game,fx) {
   const t=game.time
   c.clearRect(0,0,1672,941)
   c.lineJoin=c.lineCap='round'
-  if (game.level===3) cavernLights(c,game,t)
+  if (game.level>=3) underground(c,game,t)
   else gardenLights(c,t)
   for(const [i,s] of game.snacks.entries()) {
     if(s.eaten) continue
@@ -430,6 +516,7 @@ export function draw(c,game,fx) {
     if(r<.55) star(c,s.x+18,y-17,8*sin(r*PI/.55),'#fffed8')
   }
   for(const b of game.bugs) bug(c,b,t)
+  if (game.chaser) hunter(c,game.chaser,t)
   worm(c,game,t)
   for(const n of game.nets) ropeNet(c,n.x,n.y,82,70)
   for (const item of fx) {

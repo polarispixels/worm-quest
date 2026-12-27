@@ -11,7 +11,8 @@ import { drawRoom, header } from './room.js'
 const el = id => document.getElementById(id)
 const places = [...document.querySelectorAll('[data-place]')]
 const pad = [...document.querySelectorAll('[data-dir]')]
-const names = ['','Garden','Home','Crystal Cavern']
+const names = ['','Garden','Home','Crystal Cavern','Mushroom Grotto']
+const shortName = ['','garden','home','cavern','grotto']
 const keys = {
   ArrowUp:'up',ArrowRight:'right',ArrowDown:'down',ArrowLeft:'left',
   KeyA:'left',KeyS:'down',KeyD:'right',KeyW:'up'
@@ -45,7 +46,7 @@ class Garden extends Scene {
   constructor() { super('garden') }
   preload() {
     this.load.setPath(import.meta.env.BASE_URL)
-    for (const name of ['garden','burrow','treasure','atlas','cavern']) this.load.image(name,name+'.png')
+    for (const name of ['garden','burrow','treasure','trails','cavern','grotto']) this.load.image(name,name+'.png')
   }
 
   create() {
@@ -67,14 +68,14 @@ class Garden extends Scene {
     this.bindControls()
   }
 
-  reset(level=(this.quest.clearedCavern || this.quest.level===3)?3:1) {
+  reset(level=this.quest.replayLevel) {
     this.travel=null
     this.progress.read()
     this.quest=new Quest(this.progress,level)
     if (level===2) this.quest.visitHome()
     this.fx=[]
     el('status').textContent='Level '+level+'. '+names[level]+'. '+snackCount(this.quest)+
-      (level===3?'. Blue spirals teleport you.':'. Use arrows, swipe, or tap a direction to start.')+' Reach HOME.'
+      (level===4?'. Outrun the purple bug or hide in a hole.':level===3?'. Blue spirals teleport you.':'. Use arrows, swipe, or tap a direction to start.')+' Reach HOME.'
     this.panel()
   }
 
@@ -91,18 +92,21 @@ class Garden extends Scene {
   choose(level,enter=false) {
     this.travel.choose(level,enter)
     for (const btn of places) btn.setAttribute('aria-pressed',Number(btn.dataset.place)===level)
-    const cavern=places[2]
-    cavern.classList.toggle('new',!this.progress.cavernComplete)
-    cavern.setAttribute('aria-label','Level 3, Crystal Cavern'+(this.progress.cavernComplete?', complete':''))
+    for (const n of [3,4]) {
+      const complete=n===3?this.progress.cavernComplete:this.progress.grottoComplete
+      const button=places[n-1]
+      button.classList.toggle('new',!complete)
+      button.setAttribute('aria-label','Level '+n+', '+names[n]+(complete?', complete':''))
+    }
     el('status').textContent=names[level]+'. Press Enter to visit. '+this.rewardText(level)
   }
 
   rewardText(level=this.quest.level) {
     if (level===2) {
-      const earned=[this.progress.garden,this.progress.cavern].filter(c=>c.golden).length
-      return 'You earned '+earned+' of 2 Golden Apples.'
+      const earned=Object.values(this.progress.collections).filter(c=>c.golden).length
+      return 'You earned '+earned+' of 3 Golden Apples.'
     }
-    const p=level===3?this.progress.cavern:this.progress.garden
+    const p=this.progress.collections[level]
     return p.golden?'Golden Apple earned!':p.count+' of '+p.total+' snacks for the Golden Apple.'
   }
 
@@ -116,12 +120,12 @@ class Garden extends Scene {
     document.title=label
     el('board').setAttribute('aria-label',label)
     el('board').classList.toggle('inside',inside || map)
-    el('board').classList.toggle('cavern',g.level===3 && !map)
+    el('board').classList.toggle('underground',g.level>=3 && !map)
     el('pad').hidden=inside || map
     el('chest').hidden=map || !['room','treasure'].includes(g.state)
     el('chest').setAttribute('aria-label',g.state==='room'?'Open treasure chest':'Show treasure again')
     el('replay').hidden=el('scroll').hidden=map || g.state!=='treasure'
-    el('replay').textContent=g.clearedCavern?'Play cavern':'Play garden'
+    el('replay').textContent='Play '+shortName[g.replayLevel]
     el('map').hidden=map || !this.progress.map || (inside && g.state!=='treasure')
     el('map').textContent=inside?'Treasure map':'Map'
     el('places').hidden=!map
@@ -129,17 +133,19 @@ class Garden extends Scene {
     el('pause').textContent=map?'×':''
     el('pause').setAttribute('aria-label',map?'Close map':'Pause')
     this.tunnel.setVisible(g.level===1 && !map)
-    if (map) this.background.setTexture('atlas')
-    else if (!inside) this.background.setTexture(g.level===3?'cavern':'garden')
+    if (map) this.background.setTexture('trails')
+    else if (!inside) this.background.setTexture(shortName[g.level])
     else if (g.state==='room') {
       el('status').textContent='Level 2. Welcome home! '+snackCount(this.progress)+
         '. Tap the treasure chest or press Enter to open it.'
     } else if (g.state==='treasure') {
-      el('status').textContent='Level 2. '+snackCount(this.progress)+(g.clearedCavern?'. Cavern clear!':'. You found the crown and map!')+' Press Enter for the map. '+this.rewardText()
+      el('status').textContent='Level 2. '+snackCount(this.progress)+(g.replayLevel>1?'. '+names[g.replayLevel]+' clear!':'. You found the crown and map!')+' Press Enter for the map. '+this.rewardText()
     }
     const hint=inside ? (this.progress.map?'Choose the map or play again.':'Tap the chest to open it.')
+      : g.level===4?'Reach HOME. Hide or use a spiral to lose the purple bug.'
       : g.level===3?'Reach HOME. Blue spirals teleport you. Go left to exit.':'Find HOME. Each apple earns a bean.'
     const info=award?['Golden Apple!', 'You found every snack in the '+names[g.level]+'!']
+      : g.state==='caught' && g.chaser?['Bug caught you!','Hide in a dark hole or zip through a blue spiral.']
       : paused?['Taking a break',hint+' '+this.rewardText()]:endings[g.state]
     el('shade').hidden=!info
     el('board').inert=!!info
@@ -153,7 +159,7 @@ class Garden extends Scene {
     el('message').textContent=info[1]+(this.progress.storage?'':' Progress lasts only in this tab.')
     el('action').textContent=award?'Keep going':paused?'Resume':'Try again'
     el('reset').hidden=!paused
-    el('reset').textContent=g.level===3 || g.clearedCavern?'Restart cavern':'Restart garden'
+    el('reset').textContent='Restart '+shortName[g.replayLevel]
     el('home').hidden=inside || !this.progress.home
     el('action').focus({preventScroll:true})
   }
@@ -168,7 +174,7 @@ class Garden extends Scene {
     if (this.travel) {
       document.activeElement.blur()
       const step=dir==='left'||dir==='up'?-1:1
-      this.choose(Math.max(1,Math.min(3,this.travel.level+step)))
+      this.choose(Math.max(1,Math.min(places.length,this.travel.level+step)))
       return
     }
     if (!el('shade').hidden || this.quest.level===2) return
@@ -279,7 +285,7 @@ class Garden extends Scene {
       drawRoom(this.ctx,g,this.garden,opened)
     } else {
       draw(this.ctx,g,this.fx)
-      if (g.level===3) header(this.ctx,this.garden,g,'Level 3')
+      if (g.level>=3) header(this.ctx,this.garden,g,'Level '+g.level)
     }
   }
 }
