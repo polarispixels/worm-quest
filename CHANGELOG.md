@@ -4,6 +4,13 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
+### Added
+
+- Plant one bean in the Backyard to grow a giant beanstalk. Go left from the start to find a bean and the soil patch. Tap Plant bean or press Enter to watch the leaves unfurl up to the clouds.
+- The beanstalk stays grown across retries and reloads. Home and the treasure map remember it. Your snack totals, Golden Apples and maze checkmarks stay intact.
+
 ## [0.7.0] - 2026-12-26
 
 ### Added
@@ -85,7 +92,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Arrow keys, WASD, swipe and on-screen controls, pause, retry and a win screen at HOME.
 - Automated tests and a GitHub Pages build.
 
-[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/polarispixels/worm-quest/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/polarispixels/worm-quest/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/polarispixels/worm-quest/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/polarispixels/worm-quest/compare/v0.4.0...v0.5.0

@@ -1,3 +1,4 @@
+import { drawStalk, patch } from './stalk.js'
 import { Game, Scene, CANVAS } from 'phaser'
 import '@fontsource/fredoka/latin-600.css'
 import '@fontsource/fredoka/latin-700.css'
@@ -47,7 +48,7 @@ class Garden extends Scene {
   constructor() { super('garden') }
   preload() {
     this.load.setPath(import.meta.env.BASE_URL)
-    for (const name of ['garden','burrow','treasure','world','cavern','grotto','backyard']) this.load.image(name,name+'.png')
+    for (const name of ['garden','burrow','treasure','world','cavern','grotto','backyard','meadow']) this.load.image(name,name+'.png')
   }
 
   create() {
@@ -76,7 +77,7 @@ class Garden extends Scene {
     if (level===2) this.quest.visitHome()
     this.fx=[]
     el('status').textContent='Level '+level+'. '+names[level]+'. '+snackCount(this.quest)+
-      (level===5?'. Wait for the green arrow to cross each sprinkler.':level===4?'. Outrun the purple bug or hide in a hole.':level===3?'. Blue spirals teleport you.':'. Use arrows, swipe, or tap a direction to start.')+' Reach HOME.'
+      (level===5?'. Go left to the soil or right toward HOME. Cross sprinklers on green.':level===4?'. Outrun the purple bug or hide in a hole.':level===3?'. Blue spirals teleport you.':'. Use arrows, swipe, or tap a direction to start.')+' Reach HOME.'
     this.panel()
   }
 
@@ -97,7 +98,8 @@ class Garden extends Scene {
       const complete=this.progress[shortName[n]+'Complete']
       const button=places[n-1]
       button.classList.toggle('new',!complete)
-      button.setAttribute('aria-label','Level '+n+', '+names[n]+(complete?', complete':''))
+      const planted=n===5 && this.progress.stalk
+      button.setAttribute('aria-label','Level '+n+', '+names[n]+(complete?', complete':'')+(planted?', beanstalk grown':''))
     }
     el('status').textContent=names[level]+'. Press Enter to visit. '+this.rewardText(level)
   }
@@ -122,7 +124,12 @@ class Garden extends Scene {
     el('board').setAttribute('aria-label',label)
     el('board').classList.toggle('inside',inside || map)
     el('board').classList.toggle('underground',g.level>=3 && !map)
-    el('pad').hidden=inside || map
+    el('pad').hidden=inside || map || g.showingStalk
+    el('soil').hidden=map || g.level!==5 || !(g.state==='ready' || g.atPatch)
+    el('soil').textContent=g.atPatch?(this.progress.stalk?'See vine':'Plant bean!'):(this.progress.stalk?'Go to vine':'Go to soil')
+    el('back').hidden=map || g.state!=='vine'
+    if (g.atPatch && !map) el('status').textContent=el('soil').textContent+'. Press Enter or go right to move.'
+    if (g.state==='vine' && !map) el('status').textContent='Your beanstalk reaches the clouds! Press Enter to return to the Backyard.'
     el('chest').hidden=map || !['room','treasure'].includes(g.state)
     el('chest').setAttribute('aria-label',g.state==='room'?'Open treasure chest':'Show treasure again')
     el('replay').hidden=el('scroll').hidden=map || g.state!=='treasure'
@@ -135,6 +142,7 @@ class Garden extends Scene {
     el('pause').setAttribute('aria-label',map?'Close map':'Pause')
     this.tunnel.setVisible(g.level===1 && !map)
     if (map) this.background.setTexture('world')
+    else if (g.showingStalk) this.background.setTexture('meadow')
     else if (!inside) this.background.setTexture(shortName[g.level])
     else if (g.state==='room') {
       el('status').textContent='Level 2. Welcome home! '+snackCount(this.progress)+
@@ -143,7 +151,8 @@ class Garden extends Scene {
       el('status').textContent='Level 2. '+snackCount(this.progress)+(g.replayLevel>1?'. '+names[g.replayLevel]+' clear!':'. You found the crown and map!')+' Press Enter for the map. '+this.rewardText()
     }
     const hint=inside ? (this.progress.map?'Choose the map or play again.':'Tap the chest to open it.')
-      : g.level===5?'Head right, then up. Wait at the bend for a green arrow to cross.'
+      : g.showingStalk?'The vine is yours to keep. Return to the Backyard to play.'
+      : g.level===5?'Go left to the soil. For HOME go right, up, then right on green.'
       : g.level===4?'Reach HOME. Hide or use a spiral to lose the purple bug.'
       : g.level===3?'Reach HOME. Blue spirals teleport you. Go left to exit.':'Find HOME. Each apple earns a bean.'
     const info=award?['Golden Apple!', 'You found every snack in the '+names[g.level]+'!']
@@ -179,13 +188,24 @@ class Garden extends Scene {
       return
     }
     if (!el('shade').hidden || this.quest.level===2) return
+    if (this.quest.showingStalk) return
     this.quest.steer(dir)
+    if(!el('soil').hidden && !this.quest.atPatch) this.panel()
     if(this.feedback) this.feedback.remove()
     pad.forEach(btn=>btn.classList.toggle('pressed',btn.dataset.dir===dir))
     this.feedback=this.time.delayedCall(130,()=>pad.forEach(btn=>btn.classList.remove('pressed')))
   }
 
   bindControls() {
+    el('soil').onclick=()=>{
+      if (this.quest.atPatch) this.quest.visitStalk()
+      else if (this.quest.state==='ready') this.steer('left')
+      this.panel()
+    }
+    el('back').onclick=()=>{
+      this.quest.leaveStalk()
+      this.panel()
+    }
     el('chest').onclick=()=>{
       this.quest.openChest(true)
       this.panel()
@@ -236,13 +256,15 @@ class Garden extends Scene {
         e.preventDefault()
         if(!el('shade').hidden) el('action').click()
         else if(this.travel) this.choose(this.travel.level,true)
+        else if(!el('soil').hidden) el('soil').click()
+        else if(this.quest.showingStalk) el('back').click()
         else if(this.quest.state==='room') el('chest').click()
         else if(this.quest.state==='treasure') this.toggleMap()
         else if(this.quest.level!==2) this.pause()
       }
     })
     this.game.events.on('blur',()=>{
-      if(!this.travel && ['running','hidden','landed'].includes(this.quest.state)) this.pause()
+      if(!this.travel && ['running','hidden','landed','vine'].includes(this.quest.state)) this.pause()
     })
   }
 
@@ -264,8 +286,9 @@ class Garden extends Scene {
   play(g,dt) {
     const before=g.state
     const hadMap=this.progress.map
+    const wasAtPatch=g.atPatch
     g.tick(dt)
-    if(g.state!==before || hadMap!==this.progress.map) this.panel()
+    if(g.state!==before || hadMap!==this.progress.map || wasAtPatch!==g.atPatch) this.panel()
     for(const event of g.events) {
       if(event==='apple'||event==='bean') {
         this.fx.push({...g.pos,time:g.time})
@@ -279,13 +302,15 @@ class Garden extends Scene {
     g.events.length=0
     this.fx=this.fx.filter(f=>g.time-f.time<=1)
     for(const btn of pad) btn.classList.toggle('queued',btn.dataset.dir===g.queue)
-    if (g.level===2) {
+    if (g.showingStalk) {
+      drawStalk(this.ctx,g,this.garden)
+    } else if (g.level===2) {
       const opened=g.openedAt!==null && g.time-g.openedAt>=.22
       const texture=opened?'treasure':'burrow'
       if (this.background.texture.key!==texture) this.background.setTexture(texture)
       drawRoom(this.ctx,g,this.garden,opened)
     } else {
-      draw(this.ctx,g,this.fx)
+      draw(this.ctx,g,this.fx,patch)
       if (g.level>=3) header(this.ctx,this.garden,g,'Level '+g.level)
     }
   }

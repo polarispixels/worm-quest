@@ -7,13 +7,13 @@ function paint(c,p,fill,line,w=2) {
   if (fill) { c.fillStyle=fill; c.fill(p) }
   if (line) { c.lineWidth=w; c.strokeStyle=line; c.stroke(p) }
 }
-function oval(c,x,y,rx,ry,fill,line,w,angle=0) {
+export function oval(c,x,y,rx,ry,fill,line,w,angle=0) {
   const p=new Path2D()
   p.ellipse(x,y,rx,ry,angle,0,2*PI)
   paint(c,p,fill,line,w)
 }
-function shape(c,path,...args) { paint(c,new Path2D(path),...args) }
-function fade(c,y1,y2,...colors) {
+export function shape(c,path,...args) { paint(c,new Path2D(path),...args) }
+export function fade(c,y1,y2,...colors) {
   const g=c.createLinearGradient(0,y1,0,y2)
   colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
   return g
@@ -576,11 +576,14 @@ function backyard(c,game) {
   }
 }
 
-export function draw(c,game,fx) {
+export function draw(c,game,fx,patch) {
   const t=game.time
   c.clearRect(0,0,1672,941)
   c.lineJoin=c.lineCap='round'
-  if (game.level===5) backyard(c,game)
+  if (game.level===5) {
+    backyard(c,game)
+    patch(c,game)
+  }
   else if (game.level>=3) underground(c,game,t)
   else gardenLights(c,t)
   for(const [i,s] of game.snacks.entries()) {

@@ -58,7 +58,7 @@ export function trophy(c,progress,x,y,t,name,scale=1) {
   c.restore()
 }
 
-function bubble(c,x,y,text,w) {
+export function bubble(c,x,y,text,w) {
   c.save()
   c.translate(x,y)
   c.beginPath()
@@ -163,7 +163,7 @@ export function drawRoom(c,game,garden,opened) {
   worm(c,visitor,now)
   c.restore()
   const greeting=game.replayLevel===5?'Backyard clear!':game.replayLevel===4?'Grotto clear!':game.replayLevel===3?'Cavern clear!'
-    :game.discovery?'A treasure map!':'Welcome home!'
+    :game.discovery?'A treasure map!':game.progress.stalk?'Our vine grew!':'Welcome home!'
   if (age>=1.3) bubble(c,426,478,greeting,445)
   if (game.progress.map) {
     const collections=Object.values(game.progress.collections)

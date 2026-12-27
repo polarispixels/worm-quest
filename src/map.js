@@ -1,3 +1,4 @@
+import { mapVine } from './stalk.js'
 import { halo, star, worm } from './art.js'
 import { header, trophy } from './room.js'
 import { width, height } from './quest.js'
@@ -80,6 +81,7 @@ export function drawMap(c,game,garden,travel) {
     c.stroke()
   }
 
+  if (game.progress.stalk) mapVine(c,t)
   const {x,y}=path(travel.position)
   const sign=travel.facing*(travel.position>=2.5?-1:1)
   c.save()

@@ -55,6 +55,7 @@ export class Progress {
     this.cavern=new Collection(cavern)
     this.grotto=new Collection(grotto)
     this.yard=new Collection(yard)
+    this.stalk=false
     this.backyardComplete=false
     this.collections={1:this.garden,3:this.cavern,4:this.grotto,5:this.yard}
     this.grottoComplete=false
@@ -77,9 +78,9 @@ export class Progress {
     let data
     try { data=JSON.parse(raw) }
     catch { return }
-    if (![1,2,3,4].includes(data?.version)) {
+    if (![1,2,3,4,5].includes(data?.version)) {
       // An older tab should never overwrite a newer save format.
-      if (typeof data?.version==='number' && data.version>4) this.storage=null
+      if (typeof data?.version==='number' && data.version>5) this.storage=null
       return
     }
     this.garden.merge(data.levels?.garden)
@@ -97,12 +98,13 @@ export class Progress {
     }
     this.home ||= data.home===true
     this.map ||= data.home===true && data.map===true
+    this.stalk ||= data.version>=5 && data.stalk===true && this.map && this.beans>0
   }
 
   #save() {
     if (!this.storage) return
     const data={
-      version:4, home:this.home, map:this.map,
+      version:5, home:this.home, map:this.map, stalk:this.stalk,
       cavernComplete:this.cavernComplete, grottoComplete:this.grottoComplete,
       backyardComplete:this.backyardComplete,
       levels:{
@@ -118,6 +120,15 @@ export class Progress {
     this.read()
     if (collection.collected.has(id) || !collection.items.some(s=>s.id===id)) return false
     collection.collected.add(id)
+    this.#save()
+    return true
+  }
+
+  // One earned bean grows a permanent vine. The counters record lifetime finds.
+  plant() {
+    this.read()
+    if (this.stalk || !this.map || !this.beans) return false
+    this.stalk=true
     this.#save()
     return true
   }

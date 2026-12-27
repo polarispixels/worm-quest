@@ -147,6 +147,26 @@ export class Quest {
     return phase<4 ? 'dry' : phase<6.8 ? 'warning' : 'wet'
   }
 
+  get atPatch() {
+    return this.level===5 && this.state==='running' && !this.to && this.at.id==='patch'
+  }
+
+  get showingStalk() {
+    return this.state==='vine' || (this.state==='paused' && this.beforePause==='vine')
+  }
+
+  visitStalk() {
+    if (!this.atPatch) return
+    this.growing=this.progress.plant()
+    if (!this.progress.stalk) return
+    this.state='vine'
+    this.plantedAt=this.time
+  }
+
+  leaveStalk() {
+    if (this.state==='vine') this.state='running'
+  }
+
   continueRun() {
     if (this.state==='award') this.state='running'
   }
@@ -162,7 +182,7 @@ export class Quest {
 
   pause() {
     if (this.state === 'paused') this.state = this.beforePause
-    else if (['ready','running','hidden','landed','room','opening','treasure'].includes(this.state)) {
+    else if (['ready','running','hidden','landed','vine','room','opening','treasure'].includes(this.state)) {
       this.beforePause = this.state
       this.state = 'paused'
     }
