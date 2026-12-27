@@ -576,11 +576,91 @@ function backyard(c,game) {
   }
 }
 
+// Cast a distinct winged shadow on the path before the bird comes down.
+function songbird(c,game,i,t) {
+  const b=game.birds[i]
+  const f=game.flight(i)
+  if (f.phase==='clear') return
+  const diving=f.phase==='dive'
+  const wing=sin(t*14+i)
+  const spread=diving?1:.58+.42*f.warning
+  const lift=diving?f.u*f.u:1
+  const {x,y}=f
+  const shadowX=diving?x:b.x-12+22*f.warning
+  c.save()
+  c.translate(shadowX,b.y)
+  c.scale(spread,spread)
+  c.globalAlpha=diving?.58:.5+.25*f.warning
+  const shade='#39203f'
+  shape(c,'M-15 0 Q-44 -50 -73 -29 Q-44 -23 -44 -1 Q-54 8 -65 7 Q-37 24 -12 9 L14 9 Q37 24 65 7 Q54 8 44 -1 Q44 -23 73 -29 Q44 -50 15 0 Z',shade)
+  oval(c,0,0,28,25,shade)
+  c.restore()
+  if (!diving) {
+    c.save()
+    c.translate(shadowX,b.y)
+    c.font='700 42px Fredoka, sans-serif'
+    c.textAlign='center'
+    c.textBaseline='middle'
+    c.fillStyle='#fff7b0'
+    c.fillText('!',0,-2)
+    c.restore()
+  }
+
+  c.save()
+  c.translate(x,y-(b.y<220?3:10))
+  const size=1.06-.32*lift
+  c.scale(size,size)
+  if (diving) c.globalAlpha=Math.min(1,6*(1-f.u))
+  else c.globalAlpha=Math.min(1,7*f.warning)
+  c.rotate(diving?-.7*f.u:.12)
+  const edge='#35214b'
+  const [base,light]=[['#215cc4','#5bf3ff'],['#9842bf','#ff99eb'],['#ce4240','#ffd543']][i]
+  const feathers=fade(c,-36,19,light,base)
+  shape(c,'M-20 -6 Q-54 0 -65 -16 Q-65 2 -52 7 L-61 17 Q-45 25 -16 11Z',feathers,edge,4)
+  shape(c,'M5 -9 Q-10 -39 13 -54 Q20 -21 28 -10Z',feathers,edge,4)
+  oval(c,0,0,39,28,feathers,edge,4)
+  oval(c,10,10,25,16,'#fff6cb')
+  oval(c,24,-12,24,23,feathers,edge,3)
+  shape(c,'M40 -15 L62 -6 L40 1 Q36 -8 40 -15','#ffad17','#873716',3)
+  oval(c,29,-15,10,12,'#fffdef',edge,2)
+  oval(c,33,-14,5,7,edge)
+  oval(c,34,-17,2,2,'white')
+  oval(c,22,-2,6,3,'#ff9399')
+  shape(c,'M15 -29 L36 -23',null,edge,4)
+  c.save()
+  c.rotate(.64*wing)
+  shape(c,'M-2 3 Q-24 -4 -47 -46 Q-55 -34 -49 -21 L-61 -28 Q-60 -11 -50 -7 L-61 -9 Q-37 27 -2 3Z',feathers,edge,4)
+  shape(c,'M-42 -18 Q-30 -3 -17 0',null,light,4)
+  c.restore()
+  c.restore()
+}
+
+function sky(c,game,t) {
+  c.save()
+  if (reduced.matches) t=0
+  for(let i=0;i<game.birds.length;i++) songbird(c,game,i,t)
+  star(c,1450,190,9+4*sin(t*4))
+  star(c,395,873,8+5*sin(t*4+2))
+  star(c,870,116,9+3*cos(t*4))
+  if (game.state==='ready') {
+    const label=new Path2D()
+    label.roundRect(348,391,386,61,30)
+    paint(c,label,fade(c,391,452,'#fff','#c3edff'),'#234075',5)
+    c.font='700 33px Fredoka, sans-serif'
+    c.textAlign='center'
+    c.textBaseline='middle'
+    c.fillStyle='#163365'
+    c.fillText('Wait for birds to pass!',541,420,354)
+  }
+  c.restore()
+}
+
 export function draw(c,game,fx,patch) {
   const t=game.time
   c.clearRect(0,0,1672,941)
   c.lineJoin=c.lineCap='round'
-  if (game.level===5) {
+  if (game.level===6) sky(c,game,t)
+  else if (game.level===5) {
     backyard(c,game)
     patch(c,game)
   }

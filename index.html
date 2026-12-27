@@ -13,6 +13,7 @@
     <small id="hud-version">v%GAME_VERSION%</small>
     <button id="pause" aria-label="Pause"></button>
     <button id="soil" class="pill" hidden>Go to soil</button>
+    <button id="climb" class="pill" hidden>Climb to Sky</button>
     <button id="back" class="pill" hidden>Back to Backyard</button>
     <button id="chest" aria-label="Open treasure chest" hidden></button>
     <button id="scroll" aria-label="Unroll the treasure map" hidden></button>
@@ -24,7 +25,8 @@
       <button data-place="3" aria-label="Level 3, Crystal Cavern"><span class="pill"><b>3</b> Cavern</span></button>
       <button data-place="4" aria-label="Level 4, Mushroom Grotto"><span class="pill"><b>4</b> Grotto</span></button>
       <button data-place="5" aria-label="Level 5, Backyard"><span class="pill"><b>5</b> Backyard</span></button>
-      <div>Tap a place or use arrows and Enter</div>
+      <button data-place="6" aria-label="Level 6, Sky"><span class="pill"><b>6</b> <strong id="skyLabel">Sky</strong></span></button>
+      <div id="mapHint">Tap a place or use arrows and Enter</div>
     </div>
     <div id="pad" role="group" aria-label="Directions">
       <button data-dir="up" aria-label="Up"></button>

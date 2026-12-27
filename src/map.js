@@ -6,13 +6,13 @@ import { width, height } from './quest.js'
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 const {sin,PI} = Math
 // Each stop sits just above the label of its painted landmark.
-const stops=[[368,397],[828,397],[1296,397],[1082,753],[586,753]]
+const stops=[[368,397],[828,397],[1296,397],[1277,737],[838,737],[385,737]]
 function path(u) {
   const i=Math.floor(u), f=u-i
   const [x,y]=stops[i]
   const [endX,endY]=stops[i+1] || stops[i]
   // Skirt the right edge of the Cavern label before turning back to the Grotto.
-  if (i===2) return {x:x+183*sin(PI*f)+(endX-x)*f**3,y:y+(endY-y)*f**2}
+  if (i===2) return {x:x+233*sin(PI*f)+(endX-x)*f,y:y+(endY-y)*f}
   return {x:x+(endX-x)*f,y:y-46*sin(PI*f)**2+9*sin(4*PI*f)}
 }
 
@@ -27,10 +27,10 @@ export class Travel {
 
   neighbor(dir) {
     const n=this.level
-    if (dir==='up') return n===4?3:n===5?2:n
-    if (dir==='down') return n===1?5:n<=3?4:n
-    if (dir==='left') return [1,1,2,5,5][n-1]
-    return [2,3,4,4,4][n-1]
+    if (dir==='up') return n>=4?7-n:n
+    if (dir==='down') return n<=3?7-n:n
+    if (dir==='left') return [1,1,2,5,6,6][n-1]
+    return [2,3,4,4,4,5][n-1]
   }
 
   choose(level,enter) {
@@ -95,11 +95,12 @@ export function drawMap(c,game,garden,travel) {
   halo(c,765,306,75+9*sin(t*4),'#ffbe2255')
   star(c,362,291,11+6*sin(t*3))
   star(c,1322,217,12-5*sin(t*3))
-  star(c,1150,605,10+6*sin(t*4))
-  star(c,630,560,12+5*sin(t*4))
+  star(c,1350,578,10+6*sin(t*4))
+  star(c,878,545,12+5*sin(t*4))
   for(const [level,collection] of Object.entries(game.progress.collections)) {
+    if (level==='6' && !game.progress.stalk) continue
     const [sx,sy]=stops[level-1]
-    trophy(c,collection,sx-124,sy-180,t,'')
+    trophy(c,collection,sx-124,sy-177,t,'')
   }
   c.restore()
   header(c,garden,game.progress,'Map')

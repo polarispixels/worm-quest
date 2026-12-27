@@ -4,6 +4,14 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
+### Added
+
+- Level 6, Sky. Climb the beanstalk into the clouds or return on the treasure map. Grow vine takes you to the Backyard soil if you still need to plant.
+- Three birds cast winged shadows before diving. Wait at a bend or turn back to dodge. A catch keeps the snacks you found.
+- A Sky checkmark for reaching HOME and a fifth Golden Apple for all six apples and ten beans. Existing beanstalks unlock Sky immediately.
+
 ## [0.8.0] - 2026-12-26
 
 ### Added
@@ -92,7 +100,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Arrow keys, WASD, swipe and on-screen controls, pause, retry and a win screen at HOME.
 - Automated tests and a GitHub Pages build.
 
-[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/polarispixels/worm-quest/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/polarispixels/worm-quest/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/polarispixels/worm-quest/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/polarispixels/worm-quest/compare/v0.5.0...v0.6.0

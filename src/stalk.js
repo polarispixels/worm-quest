@@ -67,11 +67,11 @@ function vine(c,amount,t) {
 
 export function mapVine(c,t) {
   c.save()
-  c.translate(611,695)
+  c.translate(856,683)
   c.scale(.27,.235)
   vine(c,1,t)
   c.restore()
-  star(c,592,569,11+sin(t*4)*3)
+  star(c,838,555,11+sin(t*4)*3)
 }
 
 function soil(c) {
@@ -105,6 +105,36 @@ const watcher={
   trail:Array.from({length:72},(_,i)=>({x:-2*i,y:14*(1-Math.exp(-i/9))})),
 }
 
+function climbPoint(p) {
+  if (p<.28) {
+    const a=Math.max(p,0)/.28
+    return {x:525+311*a+Math.min(0,p)*850,y:790-58*sin(PI*a)}
+  }
+  const u=clamp((p-.28)/.72)
+  return {x:836+55*sin(4*PI*u)*sin(PI*u),y:790-632*u}
+}
+
+function climb(c,age,t) {
+  const f=clamp(age/1.95)
+  const pos=climbPoint(f)
+  c.save()
+  c.translate(pos.x,pos.y)
+  const scale=2.35-1.3*f
+  c.scale(scale,scale)
+  const trail=Array.from({length:95},(_,i)=>{
+    const q=climbPoint(f-i*.002*scale)
+    return {x:(q.x-pos.x)/scale,y:(q.y-pos.y)/scale}
+  })
+  worm(c,{state:'visiting',pos:{x:0,y:0},dir:f<.28?'right':'up',trail},t)
+  c.restore()
+  if (age>1.8) {
+    c.globalAlpha=clamp((age-1.8)/.45)
+    c.fillStyle='#f2fcff'
+    c.fillRect(0,85,1672,856)
+    c.globalAlpha=1
+  }
+}
+
 export function drawStalk(c,g,garden) {
   const t=reduced.matches?0:g.time-g.plantedAt
   const age=reduced.matches||!g.growing?5:t
@@ -133,11 +163,17 @@ export function drawStalk(c,g,garden) {
     }
     c.restore()
   }
+  if (g.climbedAt!==undefined && g.time>=g.climbedAt) {
+    climb(c,reduced.matches?1.95:g.time-g.climbedAt,t)
+    c.restore()
+    header(c,garden,g,'Level 5')
+    return
+  }
   c.translate(525,790-52*sin(PI*clamp((age-3.15)*1.5)))
   c.scale(2.35,2.35)
   watcher.state=age>3.15 && age<3.8?'won':'visiting'
   worm(c,watcher,t)
   c.restore()
-  bubble(c,402,578,age<.8?'One bean...':age<3.25?'It’s growing!':'To the clouds!',407)
+  bubble(c,402,511,age<.8?'One bean...':age<3.25?'It’s growing!':'To the clouds!',407)
   header(c,garden,g,'Level 5')
 }

@@ -12,8 +12,8 @@ import { drawRoom, header } from './room.js'
 const el = id => document.getElementById(id)
 const places = [...document.querySelectorAll('[data-place]')]
 const pad = [...document.querySelectorAll('[data-dir]')]
-const names = ['','Garden','Home','Crystal Cavern','Mushroom Grotto','Backyard']
-const shortName = ['','garden','home','cavern','grotto','backyard']
+const names = ['','Garden','Home','Crystal Cavern','Mushroom Grotto','Backyard','Sky']
+const shortName = ['','garden','home','cavern','grotto','backyard','sky']
 const keys = {
   ArrowUp:'up',ArrowRight:'right',ArrowDown:'down',ArrowLeft:'left',
   KeyA:'left',KeyS:'down',KeyD:'right',KeyW:'up'
@@ -21,6 +21,7 @@ const keys = {
 const snackCount = g => g.apples+(g.apples===1?' apple, ':' apples, ')+
   g.beans+(g.beans===1?' bean':' beans')
 const endings = {
+  swooped:['Bird swoop!', 'Wait at a bend. Cross when the bird and its shadow fly away.'],
   soaked:['Splash!', 'Wait at the bend until the water stops. Go when the arrow turns green!'],
   net:['In the net!', 'Try another tunnel around the ropes.'],
   caught:['Beetle catch!', 'Duck into a hole to hide from beetles.'],
@@ -48,7 +49,7 @@ class Garden extends Scene {
   constructor() { super('garden') }
   preload() {
     this.load.setPath(import.meta.env.BASE_URL)
-    for (const name of ['garden','burrow','treasure','world','cavern','grotto','backyard','meadow']) this.load.image(name,name+'.png')
+    for (const name of ['garden','burrow','treasure','sky-map','cavern','grotto','backyard','meadow','sky']) this.load.image(name,name+'.png')
   }
 
   create() {
@@ -77,14 +78,15 @@ class Garden extends Scene {
     if (level===2) this.quest.visitHome()
     this.fx=[]
     el('status').textContent='Level '+level+'. '+names[level]+'. '+snackCount(this.quest)+
-      (level===5?'. Go left to the soil or right toward HOME. Cross sprinklers on green.':level===4?'. Outrun the purple bug or hide in a hole.':level===3?'. Blue spirals teleport you.':'. Use arrows, swipe, or tap a direction to start.')+' Reach HOME.'
+      (level===6?'. Watch the shadows. Wait for birds to fly away.':level===5?'. Go left to the soil or right toward HOME. Cross sprinklers on green.':level===4?'. Outrun the purple bug or hide in a hole.':level===3?'. Blue spirals teleport you.':'. Use arrows, swipe, or tap a direction to start.')+' Reach HOME.'
     this.panel()
   }
 
   toggleMap() {
     if (this.travel) {
       this.travel=null
-    } else if (this.progress.map && el('shade').hidden && this.quest.state!=='opening') {
+    } else if (this.progress.map && el('shade').hidden && !['opening','climbing'].includes(this.quest.state)) {
+      this.progress.read()
       this.travel=new Travel(this.quest.level)
       this.choose(this.quest.level)
     } else return
@@ -94,14 +96,18 @@ class Garden extends Scene {
   choose(level,enter=false) {
     this.travel.choose(level,enter)
     for (const btn of places) btn.setAttribute('aria-pressed',Number(btn.dataset.place)===level)
-    for (const n of [3,4,5]) {
+    const locked=!this.progress.stalk
+    el('mapHint').textContent=locked?'Plant a bean in the Backyard to reach Sky!':'Tap a place or use arrows and Enter'
+    el('skyLabel').textContent=locked?'Grow vine':'Sky'
+    for (const n of [3,4,5,6]) {
       const complete=this.progress[shortName[n]+'Complete']
       const button=places[n-1]
       button.classList.toggle('new',!complete)
       const planted=n===5 && this.progress.stalk
-      button.setAttribute('aria-label','Level '+n+', '+names[n]+(complete?', complete':'')+(planted?', beanstalk grown':''))
+      if (n===6 && locked) button.setAttribute('aria-label','Grow a vine in the Backyard to reach Sky')
+      else button.setAttribute('aria-label','Level '+n+', '+names[n]+(complete?', complete':'')+(planted?', beanstalk grown':''))
     }
-    el('status').textContent=names[level]+'. Press Enter to visit. '+this.rewardText(level)
+    el('status').textContent=level===6 && locked?'Press Enter to go plant a bean in the Backyard.':names[level]+'. Press Enter to visit. '+this.rewardText(level)
   }
 
   rewardText(level=this.quest.level) {
@@ -127,21 +133,21 @@ class Garden extends Scene {
     el('pad').hidden=inside || map || g.showingStalk
     el('soil').hidden=map || g.level!==5 || !(g.state==='ready' || g.atPatch)
     el('soil').textContent=g.atPatch?(this.progress.stalk?'See vine':'Plant bean!'):(this.progress.stalk?'Go to vine':'Go to soil')
-    el('back').hidden=map || g.state!=='vine'
+    el('climb').hidden=el('back').hidden=map || g.state!=='vine'
     if (g.atPatch && !map) el('status').textContent=el('soil').textContent+'. Press Enter or go right to move.'
-    if (g.state==='vine' && !map) el('status').textContent='Your beanstalk reaches the clouds! Press Enter to return to the Backyard.'
+    if (g.state==='vine' && !map) el('status').textContent='Your beanstalk reaches the clouds! Press Enter to climb to Sky.'
     el('chest').hidden=map || !['room','treasure'].includes(g.state)
     el('chest').setAttribute('aria-label',g.state==='room'?'Open treasure chest':'Show treasure again')
     el('replay').hidden=el('scroll').hidden=map || g.state!=='treasure'
     el('replay').textContent='Play '+shortName[g.replayLevel]
-    el('map').hidden=map || !this.progress.map || (inside && g.state!=='treasure')
+    el('map').hidden=map || g.state==='climbing' || !this.progress.map || (inside && g.state!=='treasure')
     el('map').textContent=inside?'Treasure map':'Map'
     el('places').hidden=!map
     el('pause').classList.toggle('close',map)
     el('pause').textContent=map?'×':''
     el('pause').setAttribute('aria-label',map?'Close map':'Pause')
     this.tunnel.setVisible(g.level===1 && !map)
-    if (map) this.background.setTexture('world')
+    if (map) this.background.setTexture('sky-map')
     else if (g.showingStalk) this.background.setTexture('meadow')
     else if (!inside) this.background.setTexture(shortName[g.level])
     else if (g.state==='room') {
@@ -151,7 +157,8 @@ class Garden extends Scene {
       el('status').textContent='Level 2. '+snackCount(this.progress)+(g.replayLevel>1?'. '+names[g.replayLevel]+' clear!':'. You found the crown and map!')+' Press Enter for the map. '+this.rewardText()
     }
     const hint=inside ? (this.progress.map?'Choose the map or play again.':'Tap the chest to open it.')
-      : g.showingStalk?'The vine is yours to keep. Return to the Backyard to play.'
+      : g.showingStalk?'Your beanstalk reaches Sky!'
+      : g.level===6?'Go right, then up. Wait for the bird to fly away before going right.'
       : g.level===5?'Go left to the soil. For HOME go right, up, then right on green.'
       : g.level===4?'Reach HOME. Hide or use a spiral to lose the purple bug.'
       : g.level===3?'Reach HOME. Blue spirals teleport you. Go left to exit.':'Find HOME. Each apple earns a bean.'
@@ -200,6 +207,10 @@ class Garden extends Scene {
     el('soil').onclick=()=>{
       if (this.quest.atPatch) this.quest.visitStalk()
       else if (this.quest.state==='ready') this.steer('left')
+      this.panel()
+    }
+    el('climb').onclick=()=>{
+      this.quest.climb()
       this.panel()
     }
     el('back').onclick=()=>{
@@ -257,14 +268,14 @@ class Garden extends Scene {
         if(!el('shade').hidden) el('action').click()
         else if(this.travel) this.choose(this.travel.level,true)
         else if(!el('soil').hidden) el('soil').click()
-        else if(this.quest.showingStalk) el('back').click()
+        else if(this.quest.state==='vine') el('climb').click()
         else if(this.quest.state==='room') el('chest').click()
         else if(this.quest.state==='treasure') this.toggleMap()
         else if(this.quest.level!==2) this.pause()
       }
     })
     this.game.events.on('blur',()=>{
-      if(!this.travel && ['running','hidden','landed','vine'].includes(this.quest.state)) this.pause()
+      if(!this.travel && ['running','hidden','landed','vine','climbing'].includes(this.quest.state)) this.pause()
     })
   }
 
@@ -273,7 +284,11 @@ class Garden extends Scene {
     const dt=Math.min(ms,80)/1000
     if (this.travel) {
       if (this.travel.tick(dt)) {
-        if (this.travel.level===g.level) this.toggleMap()
+        if (this.travel.level===6 && !this.progress.stalk) {
+          // Choosing Sky before the vine grows takes the worm straight to the soil.
+          this.reset(5)
+          this.steer('left')
+        } else if (this.travel.level===g.level) this.toggleMap()
         else this.reset(this.travel.level)
       } else {
         drawMap(this.ctx,g,this.garden,this.travel)
@@ -288,6 +303,10 @@ class Garden extends Scene {
     const hadMap=this.progress.map
     const wasAtPatch=g.atPatch
     g.tick(dt)
+    if (g.arrivedInSky) {
+      this.reset(6)
+      return this.play(this.quest,0)
+    }
     if(g.state!==before || hadMap!==this.progress.map || wasAtPatch!==g.atPatch) this.panel()
     for(const event of g.events) {
       if(event==='apple'||event==='bean') {

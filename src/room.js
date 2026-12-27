@@ -162,14 +162,14 @@ export function drawRoom(c,game,garden,opened) {
   visitor.state=leap>.2?'won':'visiting'
   worm(c,visitor,now)
   c.restore()
-  const greeting=game.replayLevel===5?'Backyard clear!':game.replayLevel===4?'Grotto clear!':game.replayLevel===3?'Cavern clear!'
+  const greeting=game.replayLevel===6?'Sky clear!':game.replayLevel===5?'Backyard clear!':game.replayLevel===4?'Grotto clear!':game.replayLevel===3?'Cavern clear!'
     :game.discovery?'A treasure map!':game.progress.stalk?'Our vine grew!':'Welcome home!'
   if (age>=1.3) bubble(c,426,478,greeting,445)
   if (game.progress.map) {
     const collections=Object.values(game.progress.collections)
     const earned=collections.filter(p=>p.golden).length
     trophy(c,{count:earned,total:collections.length,golden:earned===collections.length},210,857,now,'Awards',1.13)
-    const name=['','Garden','','Cavern','Grotto','Backyard'][game.replayLevel]
+    const name=['','Garden','','Cavern','Grotto','Backyard','Sky'][game.replayLevel]
     trophy(c,game.collection,588,857,now,name,1.13)
   } else trophy(c,game.progress.garden,410,857,now,'Garden')
 

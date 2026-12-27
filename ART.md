@@ -45,8 +45,14 @@ For `public/grotto.png`, follow the new looping paths from a 1672 × 941 drawing
 
 The built-in image generation tool painted `public/backyard.png` over the 1672 × 941 path plan with the Grotto as a lighting and texture reference. Bring the worm above ground into sunny grass, clover and giant daisies. Keep the sandy paths clear and show clouds reflected in two shallow puddles. Place a warm round door under a sunflower roof at the upper right. The game adds ripples, sprinklers, warning signs and moving water.
 
-For `public/world.png`, rearrange the four previous parchment landmarks into two rows. Add a sunlit patch of grass with a garden fence, sunflower and puddle beside the Grotto. Leave clear space below each island for its button.
+For the v0.7.0 map, rearrange the four previous parchment landmarks into two rows. Add a sunlit patch of grass with a garden fence, sunflower and puddle beside the Grotto. Leave clear space below each island for its button.
 
 ### Planting
 
 The built-in image generation tool used the Backyard as a palette and lighting reference for `public/meadow.png`. Show the scene at worm height. Frame a clear blue sky with giant daisies and a sunflower. Place a cloud island at the top center, a rainbow overhead and a patch of bare soil at the bottom. Leave the center open for the game to draw the golden bean, unfurling vine, leaves, flowers, sparkles and worm.
+
+### Sky
+
+The built-in image generation tool used the Backyard and meadow as references for `public/sky.png`. Follow the 1672 × 941 path plan. Float the honey paths high above the mountains with puffy white cloud edges, lilac shadows and a distant rainbow. Give the winged cottage a glowing wooden door and gold dome. The game animates the climb, three birds and their warning shadows.
+
+For `public/sky-map.png`, keep the parchment's upper row, move the Backyard and Grotto right, and add a rainbow over a tiny winged cottage on the new cloud island. Keep all six landmarks clear for large touch targets.

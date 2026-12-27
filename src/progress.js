@@ -31,6 +31,15 @@ const yard = [
   ['root','bean',535,752], ['rim','bean',1350,665], ['gate','bean',1375,345],
 ].map(([id,kind,x,y])=>({id,kind,x,y}))
 
+const sky = [
+  ['wisps','apple',540,332], ['high','apple',1180,180], ['leaf','apple',224,510],
+  ['curl','apple',550,675], ['ledge','apple',1240,510], ['tip','apple',1510,835],
+  ['hub','bean',620,510], ['loop','bean',240,345], ['crest','bean',1350,265],
+  ['base','bean',330,685], ['turn','bean',500,835], ['lower','bean',1150,595],
+  ['rim','bean',1540,634], ['sun','bean',1285,835], ['rise','bean',1080,269],
+  ['gate','bean',1350,439],
+].map(([id,kind,x,y])=>({id,kind,x,y}))
+
 class Collection {
   constructor(items) {
     this.items=items
@@ -56,8 +65,10 @@ export class Progress {
     this.grotto=new Collection(grotto)
     this.yard=new Collection(yard)
     this.stalk=false
+    this.sky=new Collection(sky)
+    this.skyComplete=false
     this.backyardComplete=false
-    this.collections={1:this.garden,3:this.cavern,4:this.grotto,5:this.yard}
+    this.collections={1:this.garden,3:this.cavern,4:this.grotto,5:this.yard,6:this.sky}
     this.grottoComplete=false
     this.cavernComplete=false
     this.home=false
@@ -78,9 +89,9 @@ export class Progress {
     let data
     try { data=JSON.parse(raw) }
     catch { return }
-    if (![1,2,3,4,5].includes(data?.version)) {
+    if (![1,2,3,4,5,6].includes(data?.version)) {
       // An older tab should never overwrite a newer save format.
-      if (typeof data?.version==='number' && data.version>5) this.storage=null
+      if (typeof data?.version==='number' && data.version>6) this.storage=null
       return
     }
     this.garden.merge(data.levels?.garden)
@@ -99,17 +110,21 @@ export class Progress {
     this.home ||= data.home===true
     this.map ||= data.home===true && data.map===true
     this.stalk ||= data.version>=5 && data.stalk===true && this.map && this.beans>0
+    if (data.version>=6 && this.stalk) {
+      this.sky.merge(data.levels?.sky)
+      this.skyComplete ||= data.skyComplete===true
+    }
   }
 
   #save() {
     if (!this.storage) return
     const data={
-      version:5, home:this.home, map:this.map, stalk:this.stalk,
+      version:6, home:this.home, map:this.map, stalk:this.stalk,
       cavernComplete:this.cavernComplete, grottoComplete:this.grottoComplete,
-      backyardComplete:this.backyardComplete,
+      backyardComplete:this.backyardComplete, skyComplete:this.skyComplete,
       levels:{
         garden:[...this.garden.collected], cavern:[...this.cavern.collected],
-        grotto:[...this.grotto.collected], yard:[...this.yard.collected],
+        grotto:[...this.grotto.collected], yard:[...this.yard.collected], sky:[...this.sky.collected],
       },
     }
     try { this.storage.setItem(saveKey,JSON.stringify(data)) }
@@ -137,6 +152,7 @@ export class Progress {
     this.read()
     this.home=true
     this.cavernComplete ||= level===3 && this.map
+    this.skyComplete ||= level===6 && this.stalk
     this.backyardComplete ||= level===5 && this.map
     this.grottoComplete ||= level===4 && this.map
     this.#save()

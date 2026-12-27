@@ -76,7 +76,7 @@ button:focus-visible { outline:4px solid #fdf996; outline-offset:2px; }
 }
 #scroll {
   position:absolute; left:43%; top:27%; width:11.2%; aspect-ratio:16/9;
-  background:url('/world.png') center / cover; border-radius:8% / 14%;
+  background:url('/sky-map.png') center / cover; border-radius:8% / 14%;
   will-change:transform; transform:rotate(-13deg); box-shadow:0 0 0 .2cqw #8c421b,0 .45cqw .6cqw #3f180aba,0 0 2cqw #ffdf63;
 }
 @media(prefers-reduced-motion:no-preference) {
@@ -113,8 +113,10 @@ button:focus-visible { outline:4px solid #fdf996; outline-offset:2px; }
 [data-place="1"] {left:22%}
 [data-place="2"] {left:49.5%}
 [data-place="3"] {left:77.5%}
-#places [data-place="4"] {left:64.7%; top:56%}
-#places [data-place="5"] {left:35%; top:56%}
+#places [data-place="4"] {left:76.4%; top:54.7%}
+#places [data-place="5"] {left:50%; top:54.7%}
+#places [data-place="6"] {left:23%; top:54.7%}
+#skyLabel {font-weight:inherit}
 #places .pill {font-size:2.4cqw; display:flex; gap:.32em; align-items:center; padding:.2em .52em .23em .25em; min-width:7.7em}
 #places b {
   background:#843d13; color:#fff3c9; width:1.36em; line-height:1.36em;
@@ -154,7 +156,7 @@ button:focus-visible { outline:4px solid #fdf996; outline-offset:2px; }
 }
 #version {display:block; margin-top:.65em; font-size:max(12px,.52em); font-weight:600;}
 #options:has(#reset[hidden]) + #version {display:none}
-#soil,#back {
+#soil,#back,#climb {
   position:absolute; background:linear-gradient(#f6ffae,#b2e345);
 }
 #soil {
@@ -163,3 +165,7 @@ button:focus-visible { outline:4px solid #fdf996; outline-offset:2px; }
 }
 #soil::after { content:""; position:absolute; inset:-8% -6% -185%; }
 #back {right:6%; bottom:6%}
+#climb {
+  right:6%; bottom:18%; width:25%;
+  background:linear-gradient(#fffca0,#ffb52a); font-size:2.8cqw;
+}

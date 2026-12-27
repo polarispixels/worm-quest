@@ -100,7 +100,24 @@ export const yardMaze=buildMaze({
   'arch bend budEnd', 'foot hub',
 ])
 
-const boards={1:maze,3:cavernMaze,4:grottoMaze,5:yardMaze}
+export const skyMaze=buildMaze({
+  west:[130,180], cloud:[540,180], top:[1080,180], crest:[1350,180],
+  elbow:[130,345], loop:[330,345], wisps:[540,345], perch:[710,345],
+  rise:[1080,345], gate:[1350,345], home:[1510,345],
+  leaf:[130,510], fork:[330,510], start:[510,510], hub:[710,510],
+  ledge:[1150,510], east:[1350,510], rim:[1540,510],
+  curl:[535,675], below:[710,675], lower:[1150,675],
+  base:[330,835], turn:[710,835], sun:[1150,835], tip:[1540,835],
+},[
+  'leaf fork start hub perch rise top crest gate home',
+  'fork loop elbow west cloud wisps',
+  'fork base turn below hub',
+  'curl below lower ledge east gate',
+  'lower sun tip rim east',
+])
+
+const birds=[{x:895,y:345,offset:3},{x:900,y:675,offset:0},{x:335,y:180,offset:6}]
+const boards={1:maze,3:cavernMaze,4:grottoMaze,5:yardMaze,6:skyMaze}
 const sprinklers=[{x:1155,y:345,offset:1.6},{x:745,y:838,offset:4.8}]
 const pairs={blueWest:'blueEast',blueEast:'blueWest'}
 const cavernNets=[{x:742,y:670},{x:968,y:832}]
@@ -113,10 +130,11 @@ const point = ({x,y}) => ({x,y})
 export class Quest {
   constructor(progress=new Progress(), level=1) {
     this.progress = progress
-    this.level = progress.map && boards[level] ? level : 1
+    this.level = progress.map && boards[level] && (level!==6 || progress.stalk) ? level : 1
     this.replayLevel = this.level
     this.board = boards[this.level]
     this.collection = progress.collections[this.level]
+    this.birds = this.level===6 ? birds : []
     this.sprinklers = this.level===5 ? sprinklers : []
     this.nets = this.level>=4 ? [] : this.level===3 ? cavernNets : nets
     this.state = 'ready'
@@ -147,12 +165,25 @@ export class Quest {
     return phase<4 ? 'dry' : phase<6.8 ? 'warning' : 'wet'
   }
 
+  // One trajectory drives the drawing, the warning and the hit window.
+  flight(i) {
+    const b=this.birds[i]
+    const t=(this.time+b.offset)%10.5
+    const phase=t<4.4?'clear':t<9.1?'shadow':'dive'
+    const u=(t-9.8)/.7
+    const warning=(t-4.4)/4.7
+    const altitude=b.y<220?40:128
+    if (phase==='dive') return {phase,u,x:b.x+u*76,y:b.y-altitude*u*u}
+    return {phase,warning,x:b.x-76-38*(1-warning),y:b.y-altitude}
+  }
+
   get atPatch() {
     return this.level===5 && this.state==='running' && !this.to && this.at.id==='patch'
   }
 
   get showingStalk() {
-    return this.state==='vine' || (this.state==='paused' && this.beforePause==='vine')
+    const mode=this.state==='paused'?this.beforePause:this.state
+    return mode==='vine' || mode==='climbing'
   }
 
   visitStalk() {
@@ -161,6 +192,16 @@ export class Quest {
     if (!this.progress.stalk) return
     this.state='vine'
     this.plantedAt=this.time
+  }
+
+  climb() {
+    if (this.state!=='vine' || !this.progress.stalk) return
+    this.state='climbing'
+    this.climbedAt=this.growing?Math.max(this.time,this.plantedAt+3.35):this.time
+  }
+
+  get arrivedInSky() {
+    return this.state==='climbing' && this.time-this.climbedAt>=2.25
   }
 
   leaveStalk() {
@@ -182,7 +223,7 @@ export class Quest {
 
   pause() {
     if (this.state === 'paused') this.state = this.beforePause
-    else if (['ready','running','hidden','landed','vine','room','opening','treasure'].includes(this.state)) {
+    else if (['ready','running','hidden','landed','vine','climbing','room','opening','treasure'].includes(this.state)) {
       this.beforePause = this.state
       this.state = 'paused'
     }
@@ -280,7 +321,7 @@ export class Quest {
   }
 
   advance(dt) {
-    if (['paused','net','caught','soaked','award'].includes(this.state)) return
+    if (['paused','net','caught','soaked','swooped','award'].includes(this.state)) return
     this.time += dt
     if (this.level === 2) {
       if (this.state === 'opening' && this.time-this.openedAt >= 1.3) {
@@ -312,6 +353,11 @@ export class Quest {
     if (this.state !== 'running') return
     if (this.chaser?.catches(p) || this.bugs.some(b => Math.hypot((b.x-p.x)/55,(b.y-p.y)/39) < 1))
       return this.finish('caught')
+    for (let i=0;i<this.birds.length;i++) {
+      const b=this.flight(i)
+      if (b.phase==='dive' && Math.hypot((p.x-b.x)/52,(p.y-b.y)/38)<1)
+        return this.finish('swooped')
+    }
     if (this.sprinklers.some((s,i)=>Math.abs(s.x-p.x)<55 && Math.abs(s.y-p.y)<49 && this.spray(i)==='wet'))
       return this.finish('soaked')
     if (this.nets.some(n => Math.abs(n.x-p.x)<46 && Math.abs(n.y-p.y)<42))
