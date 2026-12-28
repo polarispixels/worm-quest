@@ -130,7 +130,7 @@ const point = ({x,y}) => ({x,y})
 export class Quest {
   constructor(progress=new Progress(), level=1) {
     this.progress = progress
-    this.level = progress.map && boards[level] && (level!==6 || progress.stalk) ? level : 1
+    this.level = boards[level] && progress.open(level) ? level : 1
     this.replayLevel = this.level
     this.board = boards[this.level]
     this.collection = progress.collections[this.level]
@@ -158,6 +158,16 @@ export class Quest {
   get apples() { return this.collection.apples }
   // Every pickup is worth one bean, including each apple.
   get beans() { return this.collection.count }
+  get left() { return this.collection.total-this.collection.count }
+  // HOME opens when every snack in this maze has been found, on this try or an earlier one.
+  get doorOpen() { return this.collection.golden }
+
+  // A closed door is a wall. Tell the player why the worm stopped.
+  way(node,d) {
+    const next=node.ways[d]
+    if (next?.id!=='home' || this.doorOpen) return next
+    if (!this.events.includes('closed')) this.events.push('closed')
+  }
 
   // Only the visible spray can soak the worm. The dry bends are outside its reach.
   spray(i) {
@@ -195,7 +205,7 @@ export class Quest {
   }
 
   climb() {
-    if (this.state!=='vine' || !this.progress.stalk) return
+    if (this.state!=='vine' || !this.progress.open(6)) return
     this.state='climbing'
     this.climbedAt=this.growing?Math.max(this.time,this.plantedAt+3.35):this.time
   }
@@ -239,7 +249,7 @@ export class Quest {
 
   go(d) {
     this.dir = d
-    this.to = this.at.ways[d]
+    this.to = this.way(this.at,d)
     this.queue = null
     this.passed = false
   }
@@ -247,7 +257,7 @@ export class Quest {
   steer(d) {
     if (!directions[d]) return
     if (this.state === 'hidden' || this.state === 'landed') {
-      if (!this.at.ways[d]) return
+      if (!this.way(this.at,d)) return
       this.state = 'running'
       this.go(d)
       this.events.push('emerge')
@@ -262,7 +272,7 @@ export class Quest {
       if (d !== this.dir) this.queue = d
     } else if (this.state === 'running') {
       if (!this.to) {
-        if (this.at.ways[d]) this.go(d)
+        if (this.way(this.at,d)) this.go(d)
       } else if (d === opposite[this.dir]) {
         ;[this.at,this.to] = [this.to,this.at]
         this.dir = d
@@ -270,7 +280,9 @@ export class Quest {
         this.queue = null
       } else if (d === this.dir) {
         this.queue = null
-      } else if (this.passed && this.at.ways[d] && dist(this.pos,this.at) <= lateTurn) {
+      } else if (this.passed && dist(this.pos,this.at) <= lateTurn && this.at.ways[d]) {
+        // A late turn into the closed door is refused. The worm keeps its course.
+        if (!this.way(this.at,d)) return
         this.pos = point(this.at)
         this.go(d)
       } else {
@@ -304,9 +316,10 @@ export class Quest {
       this.trail = [point(this.pos)]
       this.chaser?.loseTrail(this)
       this.events.push('hide')
-    } else if (this.queue && ways[this.queue]) {
+    } else if (this.queue && this.way(this.at,this.queue)) {
       this.go(this.queue)
-    } else if (ways[this.dir]) {
+    } else if (ways[this.queue]?.id!=='home' && this.way(this.at,this.dir)) {
+      // A worm that asked for the closed door waits there. It does not slide on past.
       this.to = ways[this.dir]
       this.passed = true
     } else {

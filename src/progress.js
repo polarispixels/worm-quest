@@ -79,6 +79,23 @@ export class Progress {
   get apples() { return Object.values(this.collections).reduce((n,c)=>n+c.apples,0) }
   get beans() { return Object.values(this.collections).reduce((n,c)=>n+c.count,0) }
 
+  // Stage 2 is Home. Opening its chest finishes it.
+  complete(level) {
+    return [this.home,this.map,this.cavernComplete,this.grottoComplete,
+      this.backyardComplete,this.skyComplete][level-1]===true
+  }
+
+  // Finishing a stage reveals the next one. A maze with a checkmark stays for replays.
+  shown(level) {
+    if (![1,2,3,4,5,6].includes(level)) return false
+    if (level===1) return true
+    if (level===2) return this.home
+    return this.map && (this.complete(level) || this.complete(level-1))
+  }
+
+  // Sky also needs the beanstalk. Until then its landmark leads to the soil.
+  open(level) { return this.shown(level) && (level!==6 || this.stalk) }
+
   // Merge before each change so a stale tab cannot undo discoveries in another tab.
   read() {
     if (!this.storage) return

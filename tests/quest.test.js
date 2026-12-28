@@ -8,6 +8,14 @@ function memory() {
   return {getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)}
 }
 
+// Find every snack in a maze so its HOME door opens.
+function feast(progress,level=1) {
+  const collection=progress.collections[level]
+  for (const {id} of collection.items) progress.collect(id,collection)
+  return progress
+}
+const home='crossroads middle join hill east eaves doorstep home'
+
 function start(d) {
   const game = new Quest()
   game.steer(d)
@@ -39,9 +47,9 @@ test('all paths connect and every way out has a way back',()=>{
   assert.equal(visited.size,Object.keys(maze).length)
 })
 
-test('idle stays safe, early keys steer through to the door, no quota',()=>{
-  for(const delay of [0,2,7,14.1]) {
-    const g=new Quest()
+test('idle stays safe, early keys steer to the door, which opens with every snack',()=>{
+  for(const delay of [0,2,7,14.1]) for(const full of [false,true]) {
+    const g=new Quest(full?feast(new Progress()):undefined)
     g.tick(delay)
     assert.equal(g.state,'ready')
     g.steer('up')
@@ -51,8 +59,17 @@ test('idle stays safe, early keys steer through to the door, no quota',()=>{
       g.steer(d)
     }
     g.tick(6)
-    assert.equal(g.level,2)
-    assert.equal(g.state,'room')
+    if (full) {
+      assert.equal(g.level,2)
+      assert.equal(g.state,'room')
+      assert.deepEqual([g.apples,g.beans],[3,11])
+      continue
+    }
+    assert.equal(g.level,1)
+    assert.equal(g.state,'running')
+    assert.equal(g.at.id,'doorstep')
+    assert.equal(g.to,null)
+    assert.equal(g.progress.home,false)
     assert.equal(g.apples,1)
     assert.equal(g.beans,2)
   }
@@ -169,15 +186,14 @@ test('reach the lower hole from spawn with live patrols, hide and exit',()=>{
   assert.equal(g.state,'running')
 })
 
-test('HOME admits an empty-handed worm and freezes the maze',()=>{
-  const g=new Quest()
-  g.snacks=[]
+test('HOME admits a worm with every snack and freezes the maze',()=>{
+  const g=new Quest(feast(new Progress()))
   g.openChest()
   assert.equal(g.state,'ready')
-  follow(g,'crossroads middle join hill east eaves doorstep home')
+  follow(g,home)
   assert.equal(g.level,2)
   assert.equal(g.state,'room')
-  assert.equal(g.beans,0)
+  assert.equal(g.beans,11)
   const snapshot=structuredClone([g.bugs,g.pos])
   g.steer('left')
   g.tick(20)
@@ -189,9 +205,9 @@ test('HOME admits an empty-handed worm and freezes the maze',()=>{
 })
 
 test('the chest opens once, pause freezes the reveal, and snacks carry over',()=>{
-  const g=new Quest()
-  follow(g,'crossroads middle join hill east eaves doorstep home')
-  assert.deepEqual([g.apples,g.beans],[1,2])
+  const g=new Quest(feast(new Progress()))
+  follow(g,home)
+  assert.deepEqual([g.apples,g.beans],[3,11])
   g.pause()
   g.openChest()
   assert.equal(g.openedAt,null)
@@ -209,10 +225,10 @@ test('the chest opens once, pause freezes the reveal, and snacks carry over',()=
   assert.equal(g.state,'treasure')
   g.openChest()
   assert.equal(g.openedAt,start)
-  assert.deepEqual([g.apples,g.beans],[1,2])
+  assert.deepEqual([g.apples,g.beans],[3,11])
   const replay=new Quest(g.progress)
   assert.deepEqual([replay.level,replay.state,replay.apples,replay.beans,replay.openedAt],
-    [1,'ready',1,2,null])
+    [1,'ready',3,11,null])
 })
 
 test('a catch, net, reload and replay keep each snack exactly once',()=>{
@@ -236,12 +252,12 @@ test('a catch, net, reload and replay keep each snack exactly once',()=>{
   assert.equal(new Progress(storage).garden.count,3)
 })
 
-test('HOME unlocks without a quota, and the chest unlocks the map across visits',()=>{
+test('HOME unlocks with every snack, and the chest unlocks the map across visits',()=>{
   const storage=memory()
-  const first=new Quest(new Progress(storage))
+  const first=new Quest(feast(new Progress(storage)))
   first.visitHome()
   assert.equal(first.state,'ready')
-  follow(first,'crossroads middle join hill east eaves doorstep home')
+  follow(first,home)
   const next=new Quest(new Progress(storage))
   next.visitHome()
   assert.equal(next.state,'room')
@@ -251,7 +267,7 @@ test('HOME unlocks without a quota, and the chest unlocks the map across visits'
   assert.equal(visitor.progress.map,true)
   visitor.visitHome()
   assert.equal(visitor.state,'treasure')
-  assert.equal(visitor.beans,2)
+  assert.equal(visitor.beans,11)
 })
 
 test('all eleven snacks are reachable with patrols, earning one Golden Apple across runs',()=>{
@@ -279,6 +295,7 @@ test('all eleven snacks are reachable with patrols, earning one Golden Apple acr
   assert.deepEqual([g.apples,g.beans],[3,11])
   g.continueRun()
   assert.equal(g.state,'running')
+  assert.ok(g.doorOpen)
   const replay=run('crossroads middle join hill')
   assert.ok(replay.progress.garden.golden)
   assert.ok(replay.snacks.every(s=>s.eaten))
@@ -316,8 +333,10 @@ test('an older tab merges new snacks and unlocks before writing, without a secon
   const storage=memory()
   const tab=()=>new Quest(new Progress(storage))
   const first=tab(), stale=tab(), last=tab()
-  follow(first,'crossroads middle join hill east eaves doorstep home')
-  first.openChest()
+  first.progress.collect('hill')
+  first.progress.collect('middle')
+  first.progress.unlockHome()
+  first.progress.unlockMap()
   follow(stale,'bend shortcut underNet')
   assert.deepEqual([stale.apples,stale.beans],[1,3])
   assert.equal(stale.snacks.filter(s=>s.eaten).length,3)
@@ -325,7 +344,7 @@ test('an older tab merges new snacks and unlocks before writing, without a secon
   assert.ok(merged.progress.home && merged.progress.map)
   assert.deepEqual([merged.apples,merged.beans],[1,3])
   for (const s of merged.snacks) merged.progress.collect(s.id)
-  follow(last,'crossroads middle join hill east eaves doorstep home')
+  follow(last,home)
   assert.equal(last.state,'treasure')
   assert.equal(last.events.length,0)
   assert.ok(last.snacks.every(s=>s.eaten))
@@ -391,10 +410,11 @@ test('matching spirals teleport both ways, clear the trail and wait safely for a
   assert.equal(g.beans,1)
 })
 
-test('a timed crossing leads Home and persists completion independently of the reward',()=>{
+test('a timed crossing leads Home once every cavern snack is found, and completion persists',()=>{
   const storage=memory()
   const stale=cavern(storage)
   const g=cavern(storage)
+  feast(g.progress,3)
   warp(g)
   follow(g,'step elbow pool crossing')
   const bug=g.bugs[0]
@@ -405,7 +425,7 @@ test('a timed crossing leads Home and persists completion independently of the r
   stale.progress.collect('root')
   const saved=new Progress(storage)
   assert.ok(saved.cavernComplete)
-  assert.equal(saved.cavern.golden,false)
+  assert.ok(saved.cavern.golden)
   assert.equal(saved.garden.count,1)
 })
 
@@ -495,10 +515,11 @@ function grotto(storage=memory()) {
   const p=new Progress(storage)
   p.unlockHome()
   p.unlockMap()
+  p.unlockHome(3)
   return new Quest(p,4)
 }
 
-test('the map in either earlier save opens the Grotto without losing earlier collections',()=>{
+test('a finished Cavern in an earlier save opens the Grotto without losing earlier collections',()=>{
   assert.equal(new Quest(new Progress(),4).level,1)
   for(const version of [1,2]) {
     const storage=memory()
@@ -506,14 +527,20 @@ test('the map in either earlier save opens the Grotto without losing earlier col
       levels:{garden:['root'],cavern:['arch','gate']}}))
     const stale=new Progress(storage)
     const g=new Quest(new Progress(storage),4)
+    if (version===1) {
+      // The first save format has no Cavern checkmark, so the Grotto waits its turn.
+      assert.equal(g.level,1)
+      assert.equal(new Quest(new Progress(storage),3).level,3)
+      continue
+    }
     assert.equal(g.level,4)
     assert.equal(g.beans,0)
     follow(g,'fork west')
     stale.collect('hill')
     const saved=new Progress(storage)
     assert.equal(saved.garden.count,2)
-    assert.equal(saved.cavern.count,version===2?2:0)
-    assert.equal(saved.cavernComplete,version===2)
+    assert.equal(saved.cavern.count,2)
+    assert.ok(saved.cavernComplete)
     assert.equal(saved.grotto.count,1)
     assert.equal(saved.grottoComplete,false)
   }
@@ -606,6 +633,7 @@ test('a spiral escape relocates only the worm, then a route home earns the check
   const storage=memory()
   const stale=grotto(storage)
   const g=grotto(storage)
+  feast(g.progress,4)
   follow(g,'fork cap')
   g.steer('right')
   while (g.state==='running' && g.time<10) {
@@ -622,8 +650,9 @@ test('a spiral escape relocates only the worm, then a route home earns the check
   stale.progress.collect('root')
   const saved=new Progress(storage)
   assert.equal(saved.grottoComplete,true)
-  assert.equal(saved.cavernComplete,false)
-  assert.equal(saved.grotto.golden,false)
+  assert.equal(saved.cavernComplete,true)
+  assert.equal(saved.grotto.golden,true)
+  assert.equal(saved.cavern.golden,false)
 })
 
 test('Grotto snacks and its Golden Apple are reachable over real attempts with the hunter',()=>{
@@ -631,7 +660,11 @@ test('Grotto snacks and its Golden Apple are reachable over real attempts with t
   const north=grotto(storage)
   follow(north,'fork west')
   north.tick(1.8) // Lure the hunter down the middle before heading north.
-  follow(north,'crown summit hub nook bend crest lip gate home')
+  follow(north,'crown summit hub nook bend crest lip gate')
+  north.steer('right')
+  north.tick(1)
+  assert.equal(north.at.id,'gate')
+  assert.equal(north.progress.grottoComplete,false)
   const lower=grotto(storage)
   follow(lower,'stem shade trail moss westDen')
   const east=grotto(storage)
@@ -657,34 +690,38 @@ test('Grotto snacks and its Golden Apple are reachable over real attempts with t
 function yard(storage=memory()) {
   const p=new Progress(storage)
   if (!p.map) { p.unlockHome(); p.unlockMap() }
+  p.unlockHome(4)
   return new Quest(p,5)
 }
 
-test('older maps open the Backyard, another tab preserves its progress and earlier awards',()=>{
+test('a finished Grotto in an older save opens the Backyard, another tab preserves its progress',()=>{
   for (const version of [1,2,3]) {
     const store=memory()
     const grotto=new Progress().grotto.items.map(s=>s.id)
     store.setItem(saveKey,JSON.stringify({version,home:true,map:true,grottoComplete:true,
       levels:{garden:['root'],cavern:['gate'],grotto}}))
     const other=new Progress(store)
-    const g=yard(store)
-    assert.equal(g.level,5)
+    const g=new Quest(new Progress(store),5)
+    // Earlier formats have no Grotto checkmark, so the Backyard stays hidden.
+    assert.equal(g.level,version===3?5:1)
+    if (version<3) continue
     follow(g,'bend hub wait')
     g.tick(30)
     assert.equal(g.state,'running')
     cross(g,0)
-    follow(g,'gate home')
-    assert.equal(g.replayLevel,5)
-    assert.equal(g.level,2)
+    follow(g,'gate')
+    g.steer('right')
+    g.tick(2)
+    assert.equal(g.level,5)
+    assert.equal(g.at.id,'gate')
     other.collect('middle')
     const p=new Progress(store)
-    assert.ok(p.backyardComplete)
+    assert.equal(p.backyardComplete,false)
     assert.equal(p.yard.count,2)
     assert.equal(p.garden.count,2)
-    assert.equal(p.cavern.count,version>=2?1:0)
-    assert.equal(p.grotto.golden,version===3)
-    assert.equal(p.grottoComplete,version===3)
-    assert.equal(p.beans,4+(version>=2?1:0)+(version===3?15:0))
+    assert.equal(p.cavern.count,1)
+    assert.ok(p.grotto.golden && p.grottoComplete)
+    assert.equal(p.beans,20)
   }
 })
 
@@ -732,7 +769,7 @@ test('real dry routes around both puddles earn the Backyard Golden Apple',()=>{
   const north=yard(store)
   follow(north,'bend hub wait')
   cross(north,0)
-  follow(north,'gate home')
+  follow(north,'gate')
   const south=yard(store)
   follow(south,'fork low root base')
   cross(south,1)
@@ -741,6 +778,12 @@ test('real dry routes around both puddles earn the Backyard Golden Apple',()=>{
   south.tick(2)
   assert.equal(south.state,'award')
   assert.deepEqual([south.apples,south.beans],[6,15])
+  assert.equal(south.progress.backyardComplete,false)
+  south.continueRun()
+  follow(south,'pocket tip rim east foot hub wait')
+  cross(south,0)
+  follow(south,'gate home')
+  assert.equal(south.level,2)
   const replay=yard(store)
   assert.ok(replay.progress.yard.golden && replay.progress.backyardComplete)
   assert.equal(replay.progress.garden.golden,false)
@@ -761,7 +804,7 @@ test('even a last-moment green arrow allows a full crossing from either waiting 
   }
 })
 
-test('a bean on the way to the soil is enough, with no loss of snacks or maze completion shortcut',()=>{
+test('a bean on the way to the soil is enough, with no loss of snacks and no way past the closed door',()=>{
   const store=memory()
   const g=yard(store)
   assert.equal(g.progress.plant(),false)
@@ -787,9 +830,11 @@ test('a bean on the way to the soil is enough, with no loss of snacks or maze co
   g.leaveStalk()
   follow(g,'fork start bend hub wait')
   cross(g,0)
-  follow(g,'gate home')
-  assert.equal(g.level,2)
-  assert.ok(g.progress.backyardComplete)
+  follow(g,'gate')
+  g.steer('right')
+  g.tick(2)
+  assert.equal(g.level,5)
+  assert.equal(g.progress.backyardComplete,false)
   assert.equal(JSON.parse(store.getItem(saveKey)).version,6)
   const again=yard(store)
   follow(again,'fork patch')
@@ -829,6 +874,7 @@ test('invalid planting flags cannot grow a stalk, in-memory progress works witho
   const p=new Progress()
   p.unlockHome()
   p.unlockMap()
+  p.unlockHome(4)
   const g=new Quest(p,5)
   follow(g,'fork patch')
   g.visitStalk()
@@ -840,10 +886,11 @@ function sky(storage=memory()) {
   const p=yard(storage).progress
   p.collect('west',p.yard)
   p.plant()
+  p.unlockHome(5)
   return new Quest(p,6)
 }
 
-test('only a grown vine unlocks Sky, including a vine from v0.8',()=>{
+test('a grown vine and a finished Backyard unlock Sky, including a vine from v0.8',()=>{
   const store=memory()
   const g=yard(store)
   g.climb()
@@ -852,6 +899,11 @@ test('only a grown vine unlocks Sky, including a vine from v0.8',()=>{
   follow(g,'fork patch')
   g.visitStalk()
   g.tick(4)
+  g.climb()
+  assert.equal(g.state,'vine')
+  assert.equal(g.progress.shown(6),false)
+  assert.notEqual(new Quest(g.progress,6).level,6)
+  g.progress.unlockHome(5)
   g.climb()
   assert.equal(g.state,'climbing')
   g.pause()
@@ -875,6 +927,11 @@ test('only a grown vine unlocks Sky, including a vine from v0.8',()=>{
   assert.equal(saved.sky.count,1)
   assert.equal(saved.skyComplete,false)
   assert.equal(JSON.parse(store.getItem(saveKey)).version,6)
+  // A Sky checkmark from v0.9 keeps Sky open. A vine alone does not.
+  for (const skyComplete of [true,false]) {
+    store.setItem(saveKey,JSON.stringify({...data,version:6,backyardComplete:false,skyComplete}))
+    assert.equal(new Quest(new Progress(store),6).level,skyComplete?6:1)
+  }
 })
 
 const crossings=['hub perch','hub below curl','fork loop elbow west']
@@ -929,11 +986,11 @@ test('Sky routes reach HOME and every snack past the three birds, with a separat
   const quick=sky(store)
   follow(quick,'hub perch')
   waitBird(quick,0)
-  follow(quick,'rise top crest gate home')
-  assert.equal(quick.level,2)
-  assert.equal(quick.replayLevel,6)
-  assert.ok(quick.progress.skyComplete)
-  assert.equal(quick.progress.sky.golden,false)
+  follow(quick,'rise top crest gate')
+  quick.steer('right')
+  quick.tick(2)
+  assert.equal(quick.level,6)
+  assert.equal(quick.progress.skyComplete,false)
   const far=sky(store)
   follow(far,'fork loop elbow west')
   waitBird(far,2)
@@ -943,8 +1000,7 @@ test('Sky routes reach HOME and every snack past the three birds, with a separat
   const lower=sky(store)
   follow(lower,'hub below curl')
   waitBird(lower,1)
-  follow(lower,'below lower ledge east gate home')
-  assert.equal(lower.level,2)
+  follow(lower,'below lower ledge east gate')
   const last=sky(store)
   follow(last,'hub below curl')
   waitBird(last,1)
@@ -953,8 +1009,113 @@ test('Sky routes reach HOME and every snack past the three birds, with a separat
   last.tick(3)
   assert.equal(last.state,'award')
   assert.deepEqual([last.apples,last.beans],[6,16])
+  last.continueRun()
+  follow(last,'rim east gate home')
+  assert.equal(last.level,2)
+  assert.equal(last.replayLevel,6)
   const replay=sky(store)
   assert.ok(replay.snacks.every(s=>s.eaten))
   assert.ok(replay.progress.skyComplete && replay.progress.sky.golden)
   assert.equal(replay.progress.yard.golden,false)
+})
+
+test('each HOME door stays closed until the last snack, then opens on the same run',()=>{
+  const steps={1:'doorstep',3:'gate',4:'gate',5:'gate',6:'gate'}
+  for (const [key,step] of Object.entries(steps)) {
+    const level=Number(key)
+    const p=new Progress(memory())
+    p.unlockHome()
+    p.unlockMap()
+    for (const n of [3,4,5]) if (n<level) p.unlockHome(n)
+    const [last,...rest]=p.collections[level].items
+    for (const {id} of rest) p.collect(id,p.collections[level])
+    if (level===6) { p.collect('west',p.yard); p.plant() }
+    const fresh=new Progress(p.storage)
+    const before=[1,2,3,4,5,6].map(n=>fresh.complete(n))
+    const g=new Quest(p,level)
+    assert.equal(g.level,level)
+    assert.equal(g.doorOpen,false)
+    assert.equal(g.left,1)
+    g.steer('left')
+    const node=g.board[step]
+    g.at=node
+    g.pos={x:node.x,y:node.y}
+    g.to=null
+    g.events.length=0
+    g.steer('right')
+    g.tick(1.5)
+    assert.equal(g.level,level,'closed door in level '+level)
+    assert.deepEqual(g.pos,{x:node.x,y:node.y})
+    assert.ok(g.events.includes('closed'))
+    assert.deepEqual([1,2,3,4,5,6].map(n=>new Progress(p.storage).complete(n)),before)
+    p.collect(last.id,p.collections[level])
+    assert.ok(g.doorOpen)
+    assert.equal(g.left,0)
+    g.steer('right')
+    g.tick(4)
+    assert.equal(g.level,2,'open door in level '+level)
+    assert.ok(new Progress(p.storage).complete(level),'checkmark for level '+level)
+  }
+})
+
+test('the map reveals one stage at a time and refuses a hidden stage',()=>{
+  const p=new Progress(memory())
+  const shown=()=>[1,2,3,4,5,6].filter(n=>p.shown(n))
+  const open=()=>[1,2,3,4,5,6].filter(n=>new Quest(p,n).level===n || (n===2 && p.open(2)))
+  assert.deepEqual(shown(),[1])
+  p.unlockHome()
+  assert.deepEqual(shown(),[1,2])
+  assert.deepEqual(open(),[1,2])
+  p.unlockMap()
+  assert.deepEqual(shown(),[1,2,3])
+  p.unlockHome(3)
+  assert.deepEqual(shown(),[1,2,3,4])
+  p.unlockHome(4)
+  assert.deepEqual(open(),[1,2,3,4,5])
+  p.collect('west',p.yard)
+  assert.ok(p.plant())
+  // Planting early grows the vine, and Sky still waits for the Backyard door.
+  assert.deepEqual(shown(),[1,2,3,4,5])
+  assert.equal(p.open(6),false)
+  p.unlockHome(5)
+  assert.deepEqual(shown(),[1,2,3,4,5,6])
+  assert.deepEqual(open(),[1,2,3,4,5,6])
+  assert.deepEqual(new Progress(p.storage).open(6),true)
+  for (const odd of [0,7,2.5,'3',undefined]) assert.equal(p.shown(odd),false)
+})
+
+test('a finished Backyard shows Sky before planting, and old checkmarks stay open out of order',()=>{
+  const store=memory()
+  store.setItem(saveKey,JSON.stringify({version:6,home:true,map:true,backyardComplete:true,levels:{}}))
+  const p=new Progress(store)
+  assert.ok(p.shown(6))
+  assert.equal(p.open(6),false)
+  assert.equal(new Quest(p,6).level,1)
+  // The Cavern and Grotto have no checkmark. The Backyard keeps its own.
+  assert.deepEqual([3,4,5].map(n=>p.open(n)),[true,false,true])
+  store.setItem(saveKey,JSON.stringify({version:6,home:true,map:false,grottoComplete:true,levels:{}}))
+  assert.deepEqual([3,4,5,6].map(n=>new Progress(store).open(n)),[false,false,false,false])
+})
+
+test('passing the Sky gate does not mention the door, and a late turn into it is refused',()=>{
+  const far=sky(), late=sky()
+  for (const g of [far,late]) {
+    follow(g,'hub perch')
+    waitBird(g,0)
+    follow(g,'rise top crest gate')
+    g.events.length=0
+  }
+  far.tick(.6)
+  far.steer('right')
+  assert.ok(!far.events.includes('closed'))
+  assert.equal(far.queue,'right')
+  far.tick(3)
+  assert.equal(far.at.id,'rim')
+  late.tick(.1)
+  late.steer('right')
+  assert.deepEqual(late.events,['closed'])
+  assert.equal(late.queue,null)
+  late.tick(3)
+  assert.equal(late.at.id,'east')
+  assert.equal(late.level,6)
 })

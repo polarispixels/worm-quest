@@ -4,6 +4,15 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-28
+
+### Changed
+
+- The HOME door in every maze stays closed until you find all of its apples and beans. A padlock on the door counts the snacks left. Snacks stay found between tries, so the door opens on the run that finds the last one.
+- The treasure map opens one place at a time. Reach HOME in a maze to reveal the next. A cloud with a question mark hides the places still to come.
+- Sky needs a finished Backyard and a grown beanstalk. You can still plant at any time. Climb to Sky appears once the Backyard is finished.
+- Earlier saves keep their checkmarks. A maze with a checkmark stays open for replays. The map shows a maze when it or the stage before it has a checkmark.
+
 ## [0.9.0] - 2026-12-26
 
 ### Added
@@ -100,7 +109,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Arrow keys, WASD, swipe and on-screen controls, pause, retry and a win screen at HOME.
 - Automated tests and a GitHub Pages build.
 
-[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/polarispixels/worm-quest/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/polarispixels/worm-quest/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/polarispixels/worm-quest/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/polarispixels/worm-quest/compare/v0.6.0...v0.7.0

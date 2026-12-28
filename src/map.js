@@ -1,5 +1,5 @@
 import { mapVine } from './stalk.js'
-import { halo, star, worm } from './art.js'
+import { halo, oval, star, worm } from './art.js'
 import { header, trophy } from './room.js'
 import { width, height } from './quest.js'
 
@@ -52,13 +52,37 @@ export class Travel {
   }
 }
 
+// A sleepy cloud hides a landmark until the stage before it is finished.
+function cover(c,x,y,t) {
+  const puffs=[[-118,28,74],[-62,-44,88],[30,-62,96],[112,-12,82],[70,52,80],[-24,58,84],[-150,-22,52],[156,40,50],[-84,84,66],[36,90,68],[124,76,54]]
+  c.save()
+  c.translate(x,y+5*Math.sin(t*1.6+x))
+  for (const [fill,line,w] of [['#b98549','#b98549',12],['#fff8e2',null,0]])
+    for (const [px,py,r] of puffs) oval(c,px,py,r,r*.82,fill,line,w)
+  for (const [px,py,r] of [[-62,-58,54],[30,-80,60],[112,-26,48]]) oval(c,px,py,r,r*.5,'#ffffff')
+  c.font='700 150px Fredoka, sans-serif'
+  c.textAlign='center'
+  c.textBaseline='middle'
+  c.lineWidth=14
+  c.strokeStyle='#fff1c8'
+  c.strokeText('?',0,6)
+  c.fillStyle='#8a4a1b'
+  c.fillText('?',0,6)
+  c.restore()
+  star(c,x-150,y-92,9+5*Math.sin(t*3+x))
+  star(c,x+158,y-64,8+5*Math.cos(t*3+y))
+}
+
 export function drawMap(c,game,garden,travel) {
   const t=reduced.matches?0:travel.time
   c.clearRect(0,0,width,height)
   c.save()
   c.lineCap=c.lineJoin='round'
+  // The trail ends at the newest place the worm has found.
+  const levels=[...stops.keys()].map(i=>i+1)
+  const reach=Math.max(...levels.filter(n=>game.progress.shown(n)))-1
   c.beginPath()
-  for(let i=0;i<=(stops.length-1)*40;i++) {
+  for(let i=0;i<=reach*40;i++) {
     const {x,y}=path(i/40)
     c.lineTo(x,y)
   }
@@ -71,6 +95,7 @@ export function drawMap(c,game,garden,travel) {
   c.stroke()
   c.setLineDash([])
   for(const u of stops.keys()) {
+    if (u>reach) break
     const {x,y}=path(u)
     c.fillStyle='#ffdf56'
     c.strokeStyle='#763716'
@@ -82,6 +107,7 @@ export function drawMap(c,game,garden,travel) {
   }
 
   if (game.progress.stalk) mapVine(c,t)
+  for (const n of levels) if (!game.progress.shown(n)) cover(c,stops[n-1][0],stops[n-1][1]-108,t)
   const {x,y}=path(travel.position)
   const sign=travel.facing*(travel.position>=2.5?-1:1)
   c.save()
@@ -98,7 +124,7 @@ export function drawMap(c,game,garden,travel) {
   star(c,1350,578,10+6*sin(t*4))
   star(c,878,545,12+5*sin(t*4))
   for(const [level,collection] of Object.entries(game.progress.collections)) {
-    if (level==='6' && !game.progress.stalk) continue
+    if (!game.progress.open(Number(level))) continue
     const [sx,sy]=stops[level-1]
     trophy(c,collection,sx-124,sy-177,t,'')
   }

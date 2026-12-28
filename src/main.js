@@ -78,7 +78,8 @@ class Garden extends Scene {
     if (level===2) this.quest.visitHome()
     this.fx=[]
     el('status').textContent='Level '+level+'. '+names[level]+'. '+snackCount(this.quest)+
-      (level===6?'. Watch the shadows. Wait for birds to fly away.':level===5?'. Go left to the soil or right toward HOME. Cross sprinklers on green.':level===4?'. Outrun the purple bug or hide in a hole.':level===3?'. Blue spirals teleport you.':'. Use arrows, swipe, or tap a direction to start.')+' Reach HOME.'
+      (level===6?'. Watch the shadows. Wait for birds to fly away.':level===5?'. Go left to the soil or right toward HOME. Cross sprinklers on green.':level===4?'. Outrun the purple bug or hide in a hole.':level===3?'. Blue spirals teleport you.':'. Use arrows, swipe, or tap a direction to start.')+
+      (this.quest.doorOpen?' HOME is open.':' Find every snack to open HOME.')
     this.panel()
   }
 
@@ -94,10 +95,17 @@ class Garden extends Scene {
   }
 
   choose(level,enter=false) {
+    // A stage under a cover cannot be chosen by touch or keyboard.
+    if (!this.progress.shown(level)) return
     this.travel.choose(level,enter)
-    for (const btn of places) btn.setAttribute('aria-pressed',Number(btn.dataset.place)===level)
+    for (const btn of places) {
+      btn.setAttribute('aria-pressed',Number(btn.dataset.place)===level)
+      btn.hidden=!this.progress.shown(Number(btn.dataset.place))
+    }
     const locked=!this.progress.stalk
-    el('mapHint').textContent=locked?'Plant a bean in the Backyard to reach Sky!':'Tap a place or use arrows and Enter'
+    const hidden=[3,4,5,6].find(n=>!this.progress.shown(n))
+    el('mapHint').textContent=hidden?'Reach HOME in the '+names[hidden-1]+' to find the next place!'
+      :locked?'Plant a bean in the Backyard to reach Sky!':'Tap a place or use arrows and Enter'
     el('skyLabel').textContent=locked?'Grow vine':'Sky'
     for (const n of [3,4,5,6]) {
       const complete=this.progress[shortName[n]+'Complete']
@@ -116,7 +124,7 @@ class Garden extends Scene {
       return 'You earned '+earned+' of '+Object.keys(this.progress.collections).length+' Golden Apples.'
     }
     const p=this.progress.collections[level]
-    return p.golden?'Golden Apple earned!':p.count+' of '+p.total+' snacks for the Golden Apple.'
+    return p.golden?'Golden Apple earned! HOME is open.':p.count+' of '+p.total+' snacks. Find them all to open HOME.'
   }
 
   panel() {
@@ -125,6 +133,10 @@ class Garden extends Scene {
     const award=g.state==='award'
     const map=!!this.travel
     const inside=g.level===2
+    // Announce the next place only on the visit that revealed it.
+    const next=g.replayLevel+1
+    const fresh=g.replayLevel===1?g.discovery
+      :this.progress.complete(g.replayLevel) && this.progress.shown(next) && !this.progress.complete(next)
     const label='Worm Quest • '+(map?'Treasure map':'Level '+g.level)
     document.title=label
     el('board').setAttribute('aria-label',label)
@@ -133,9 +145,11 @@ class Garden extends Scene {
     el('pad').hidden=inside || map || g.showingStalk
     el('soil').hidden=map || g.level!==5 || !(g.state==='ready' || g.atPatch)
     el('soil').textContent=g.atPatch?(this.progress.stalk?'See vine':'Plant bean!'):(this.progress.stalk?'Go to vine':'Go to soil')
-    el('climb').hidden=el('back').hidden=map || g.state!=='vine'
+    el('back').hidden=map || g.state!=='vine'
+    el('climb').hidden=el('back').hidden || !this.progress.open(6)
     if (g.atPatch && !map) el('status').textContent=el('soil').textContent+'. Press Enter or go right to move.'
-    if (g.state==='vine' && !map) el('status').textContent='Your beanstalk reaches the clouds! Press Enter to climb to Sky.'
+    if (g.state==='vine' && !map) el('status').textContent='Your beanstalk reaches the clouds! '+
+      (this.progress.open(6)?'Press Enter to climb to Sky.':'Reach HOME in the Backyard, then climb to Sky. Press Enter to go back.')
     el('chest').hidden=map || !['room','treasure'].includes(g.state)
     el('chest').setAttribute('aria-label',g.state==='room'?'Open treasure chest':'Show treasure again')
     el('replay').hidden=el('scroll').hidden=map || g.state!=='treasure'
@@ -154,15 +168,16 @@ class Garden extends Scene {
       el('status').textContent='Level 2. Welcome home! '+snackCount(this.progress)+
         '. Tap the treasure chest or press Enter to open it.'
     } else if (g.state==='treasure') {
-      el('status').textContent='Level 2. '+snackCount(this.progress)+(g.replayLevel>1?'. '+names[g.replayLevel]+' clear!':'. You found the crown and map!')+' Press Enter for the map. '+this.rewardText()
+      el('status').textContent='Level 2. '+snackCount(this.progress)+(g.replayLevel>1?'. '+names[g.replayLevel]+' clear!':'. You found the crown and map!')+' Press Enter for the map. '+
+        (fresh?'A new place is on the map! ':'')+this.rewardText()
     }
     const hint=inside ? (this.progress.map?'Choose the map or play again.':'Tap the chest to open it.')
       : g.showingStalk?'Your beanstalk reaches Sky!'
-      : g.level===6?'Go right, then up. Wait for the bird to fly away before going right.'
+      : (g.level===6?'Go right, then up. Wait for the bird to fly away before going right.'
       : g.level===5?'Go left to the soil. For HOME go right, up, then right on green.'
       : g.level===4?'Reach HOME. Hide or use a spiral to lose the purple bug.'
-      : g.level===3?'Reach HOME. Blue spirals teleport you. Go left to exit.':'Find HOME. Each apple earns a bean.'
-    const info=award?['Golden Apple!', 'You found every snack in the '+names[g.level]+'!']
+      : g.level===3?'Reach HOME. Blue spirals teleport you. Go left to exit.':'Find HOME. Each apple earns a bean.')
+    const info=award?['Golden Apple!', 'You found every snack in the '+names[g.level]+'! The HOME door is open.']
       : g.state==='caught' && g.chaser?['Bug caught you!','Hide in a dark hole or zip through a blue spiral.']
       : paused?['Taking a break',hint+' '+this.rewardText()]:endings[g.state]
     el('shade').hidden=!info
@@ -268,7 +283,7 @@ class Garden extends Scene {
         if(!el('shade').hidden) el('action').click()
         else if(this.travel) this.choose(this.travel.level,true)
         else if(!el('soil').hidden) el('soil').click()
-        else if(this.quest.state==='vine') el('climb').click()
+        else if(this.quest.state==='vine') el(this.progress.open(6)?'climb':'back').click()
         else if(this.quest.state==='room') el('chest').click()
         else if(this.quest.state==='treasure') this.toggleMap()
         else if(this.quest.level!==2) this.pause()
@@ -311,7 +326,9 @@ class Garden extends Scene {
     for(const event of g.events) {
       if(event==='apple'||event==='bean') {
         this.fx.push({...g.pos,time:g.time})
-        el('status').textContent=snackCount(g)
+        el('status').textContent=snackCount(g)+(g.left?'. '+g.left+' to go.':'. HOME is open!')
+      } else if(event==='closed') {
+        el('status').textContent='HOME is closed. Find '+g.left+' more '+(g.left===1?'snack':'snacks')+' to open it.'
       } else if(event==='warp') {
         el('status').textContent='Through the blue tunnel! Go left to move.'
       } else if(event==='hide') {

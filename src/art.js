@@ -655,6 +655,53 @@ function sky(c,game,t) {
   c.restore()
 }
 
+// Where each painted HOME door sits, and how big it is beside the Garden door.
+const doors={1:[1465,222,1],3:[1503,218,1],4:[1522,226,1],5:[1512,234,1],6:[1528,231,.82]}
+
+// A closed door goes dark and wears a padlock with the number of snacks left to find.
+function door(c,game,t) {
+  const [x,y,size]=doors[game.level]
+  if (reduced.matches) t=0
+  if (game.doorOpen) {
+    star(c,x-62,y-50,8+4*sin(t*4))
+    star(c,x+60,y-24,7+4*cos(t*4))
+    star(c,x-8,y-84,6+3*sin(t*4+2))
+    return
+  }
+  c.save()
+  c.translate(x,y)
+  c.scale(size,size)
+  const arch=new Path2D()
+  arch.roundRect(-50,-58,100,112,[50,50,8,8])
+  c.fillStyle='#2a1206b0'
+  c.fill(arch)
+  c.translate(0,2*sin(t*2.4))
+  for (const [color,w] of [['#63300e',17],['#ffd869',8]]) {
+    c.strokeStyle=color
+    c.lineWidth=w
+    c.beginPath()
+    c.arc(0,-26,16,PI,0)
+    c.lineTo(16,-14)
+    c.moveTo(-16,-26)
+    c.lineTo(-16,-14)
+    c.stroke()
+  }
+  const body=new Path2D()
+  body.roundRect(-29,-20,58,42,11)
+  paint(c,body,fade(c,-20,22,'#fff0a0','#ffc93a','#ec9713'),'#63300e',4)
+  oval(c,0,-4,6,6,'#63300e')
+  shape(c,'M-3 -2 H3 L5 12 H-5Z','#63300e')
+  const pill=new Path2D()
+  pill.roundRect(-47,27,94,34,17)
+  paint(c,pill,'#fff1c8','#74330f',4)
+  c.font='700 24px Fredoka, sans-serif'
+  c.textAlign='center'
+  c.textBaseline='middle'
+  c.fillStyle='#60280b'
+  c.fillText(game.left+' left',0,45,84)
+  c.restore()
+}
+
 export function draw(c,game,fx,patch) {
   const t=game.time
   c.clearRect(0,0,1672,941)
@@ -673,6 +720,7 @@ export function draw(c,game,fx,patch) {
     const r=(t+i*.68)%3
     if(r<.55) star(c,s.x+18,y-17,8*sin(r*PI/.55),'#fffed8')
   }
+  door(c,game,t)
   for(const b of game.bugs) bug(c,b,t)
   if (game.chaser) hunter(c,game.chaser,t)
   worm(c,game,t)

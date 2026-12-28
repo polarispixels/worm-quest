@@ -2,7 +2,7 @@
 
 What else could be hiding under that crown?
 
-The numbers identify ideas for discussion. Level order is still open. Keep each two-digit ID forever, even if an idea moves or gets shelved. Never renumber or reuse one. The next idea gets **16**.
+The numbers identify ideas for discussion. Level order is still open. Keep each two-digit ID forever, even if an idea moves or gets shelved. Never renumber or reuse one. The next idea gets **17**.
 
 **Favorites so far** include the treasure map and its branching paths (01, 02), the backyard (03), planting beans (07), the sky (08) and swooping birds (09).
 
@@ -52,6 +52,9 @@ A new bug could chase the worm through the whole maze, choosing turns at each fo
 
 ### 15. A bird that follows the bends
 Sky levels could try a pursuing bird instead of the chase bug (14). Where the birds in **09** swoop once and fly away, this one could follow the worm around clouds, turn after turn.
+
+### 16. Super Worm
+Hide a special snack in a maze. Eat it and the worm becomes a Super Worm for a short time, able to gobble up the bugs that usually chase it. When the glow fades, the bugs are dangerous again. Tracked in issue 3.
 
 ## One possible adventure
 
