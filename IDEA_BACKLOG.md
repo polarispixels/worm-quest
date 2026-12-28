@@ -54,7 +54,7 @@ A new bug could chase the worm through the whole maze, choosing turns at each fo
 Sky levels could try a pursuing bird instead of the chase bug (14). Where the birds in **09** swoop once and fly away, this one could follow the worm around clouds, turn after turn.
 
 ### 16. Super Worm
-Hide a special snack in a maze. Eat it and the worm becomes a Super Worm for a short time, able to gobble up the bugs that usually chase it. When the glow fades, the bugs are dangerous again. Tracked in issue 3.
+Hide a special snack in a maze. Eat it and the worm becomes a Super Worm for a short time, able to gobble up the bugs that usually chase it. When the glow fades, the bugs are dangerous again. Shipped in v0.11.0 as a spicy red pepper.
 
 ## One possible adventure
 

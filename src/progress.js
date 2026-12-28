@@ -96,6 +96,21 @@ export class Progress {
   // Sky also needs the beanstalk. Until then its landmark leads to the soil.
   open(level) { return this.shown(level) && (level!==6 || this.stalk) }
 
+  // Home offers the first open maze without a checkmark, or else the one just played.
+  next(played) {
+    const maze=[3,4,5,6].find(n=>this.open(n) && !this.complete(n))
+    // With Sky waiting for a vine, the way forward is the Backyard soil.
+    return maze ?? (this.shown(6) && !this.stalk ? 5 : played)
+  }
+
+  // The hidden reset. Overwrite the save so a reload starts from a first visit.
+  clear() {
+    for (const c of Object.values(this.collections)) c.collected.clear()
+    this.home=this.map=this.stalk=false
+    this.cavernComplete=this.grottoComplete=this.backyardComplete=this.skyComplete=false
+    this.#save()
+  }
+
   // Merge before each change so a stale tab cannot undo discoveries in another tab.
   read() {
     if (!this.storage) return

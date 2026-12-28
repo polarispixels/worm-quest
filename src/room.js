@@ -162,7 +162,8 @@ export function drawRoom(c,game,garden,opened) {
   visitor.state=leap>.2?'won':'visiting'
   worm(c,visitor,now)
   c.restore()
-  const greeting=game.replayLevel===6?'Sky clear!':game.replayLevel===5?'Backyard clear!':game.replayLevel===4?'Grotto clear!':game.replayLevel===3?'Cavern clear!'
+  const clear=game.replayLevel>2 && game.progress.complete(game.replayLevel)
+  const greeting=clear?['Cavern','Grotto','Backyard','Sky'][game.replayLevel-3]+' clear!'
     :game.discovery?'A treasure map!':game.progress.stalk?'Our vine grew!':'Welcome home!'
   if (age>=1.3) bubble(c,426,478,greeting,445)
   if (game.progress.map) {

@@ -3,7 +3,7 @@ import { Game, Scene, CANVAS } from 'phaser'
 import '@fontsource/fredoka/latin-600.css'
 import '@fontsource/fredoka/latin-700.css'
 import './style.css'
-import { Quest, width, height } from './quest.js'
+import { Quest, superTime, width, height } from './quest.js'
 import { Progress } from './progress.js'
 import { Travel, drawMap } from './map.js'
 import { draw, snack, star, tunnels } from './art.js'
@@ -74,7 +74,9 @@ class Garden extends Scene {
   reset(level=this.quest.replayLevel) {
     this.travel=null
     this.progress.read()
-    this.quest=new Quest(this.progress,level)
+    // Home shows the next maze to play, or the one the worm just left.
+    const maze=level===2 ? this.progress.next(this.quest?.replayLevel ?? 6) : level
+    this.quest=new Quest(this.progress,maze)
     if (level===2) this.quest.visitHome()
     this.fx=[]
     el('status').textContent='Level '+level+'. '+names[level]+'. '+snackCount(this.quest)+
@@ -153,7 +155,7 @@ class Garden extends Scene {
     el('chest').hidden=map || !['room','treasure'].includes(g.state)
     el('chest').setAttribute('aria-label',g.state==='room'?'Open treasure chest':'Show treasure again')
     el('replay').hidden=el('scroll').hidden=map || g.state!=='treasure'
-    el('replay').textContent='Play '+shortName[g.replayLevel]
+    el('replay').textContent='Play '+shortName[this.progress.next(g.replayLevel)]
     el('map').hidden=map || g.state==='climbing' || !this.progress.map || (inside && g.state!=='treasure')
     el('map').textContent=inside?'Treasure map':'Map'
     el('places').hidden=!map
@@ -168,7 +170,7 @@ class Garden extends Scene {
       el('status').textContent='Level 2. Welcome home! '+snackCount(this.progress)+
         '. Tap the treasure chest or press Enter to open it.'
     } else if (g.state==='treasure') {
-      el('status').textContent='Level 2. '+snackCount(this.progress)+(g.replayLevel>1?'. '+names[g.replayLevel]+' clear!':'. You found the crown and map!')+' Press Enter for the map. '+
+      el('status').textContent='Level 2. '+snackCount(this.progress)+(g.replayLevel>1?(this.progress.complete(g.replayLevel)?'. '+names[g.replayLevel]+' clear!':'. Welcome home!'):'. You found the crown and map!')+' Press Enter for the map. '+
         (fresh?'A new place is on the map! ':'')+this.rewardText()
     }
     const hint=inside ? (this.progress.map?'Choose the map or play again.':'Tap the chest to open it.')
@@ -177,7 +179,8 @@ class Garden extends Scene {
       : g.level===5?'Go left to the soil. For HOME go right, up, then right on green.'
       : g.level===4?'Reach HOME. Hide or use a spiral to lose the purple bug.'
       : g.level===3?'Reach HOME. Blue spirals teleport you. Go left to exit.':'Find HOME. Each apple earns a bean.')
-    const info=award?['Golden Apple!', 'You found every snack in the '+names[g.level]+'! The HOME door is open.']
+    const info=this.wipe?['Start over?','This erases every snack, Golden Apple and checkmark, the map and the beanstalk on this device.']
+      : award?['Golden Apple!', 'You found every snack in the '+names[g.level]+'! The HOME door is open.']
       : g.state==='caught' && g.chaser?['Bug caught you!','Hide in a dark hole or zip through a blue spiral.']
       : paused?['Taking a break',hint+' '+this.rewardText()]:endings[g.state]
     el('shade').hidden=!info
@@ -186,15 +189,29 @@ class Garden extends Scene {
       document.activeElement.blur()
       return
     }
-    drawBadge(award)
-    el('card').classList.toggle('award',award)
+    drawBadge(award && !this.wipe)
+    el('card').classList.toggle('award',award && !this.wipe)
     el('title').textContent=info[0]
     el('message').textContent=info[1]+(this.progress.storage?'':' Progress lasts only in this tab.')
-    el('action').textContent=award?'Keep going':paused?'Resume':'Try again'
-    el('reset').hidden=!paused
-    el('reset').textContent='Restart '+shortName[g.replayLevel]
-    el('home').hidden=inside || !this.progress.home
+    el('action').textContent=this.wipe?'Keep playing':award?'Keep going':paused?'Resume':'Try again'
+    el('reset').hidden=!paused && !this.wipe
+    el('reset').textContent=this.wipe?'Erase everything':'Restart '+shortName[g.replayLevel]
+    el('home').hidden=this.wipe || inside || !this.progress.home
     el('action').focus({preventScroll:true})
+  }
+
+  // The hidden reset: five quick presses of 0, or five taps on the version in Pause.
+  secret() {
+    const now=performance.now()
+    this.taps=(this.taps || []).filter(t=>now-t<3000)
+    this.taps.push(now)
+    if (this.taps.length<5) return
+    this.taps=[]
+    this.travel=null
+    if (!['paused','net','caught','soaked','swooped','award'].includes(this.quest.state)) this.quest.pause()
+    this.wipe=true
+    this.wipeAt=now
+    this.panel()
   }
 
   pause() {
@@ -239,15 +256,29 @@ class Garden extends Scene {
     for (const btn of places) btn.onclick=()=>this.choose(Number(btn.dataset.place),true)
     el('map').onclick=el('scroll').onclick=()=>this.toggleMap()
     el('home').onclick=()=>this.reset(2)
-    el('replay').onclick=()=>this.reset()
+    el('replay').onclick=()=>this.reset(this.progress.next(this.quest.replayLevel))
+    el('version').onclick=()=>this.secret()
     el('pause').onclick=()=>this.pause()
     el('action').onclick=()=>{
+      if (this.wipe) {
+        this.wipe=false
+        return this.panel()
+      }
       if (this.quest.state==='paused') return this.pause()
       if (this.quest.state!=='award') return this.reset()
       this.quest.continueRun()
       this.panel()
     }
-    el('reset').onclick=()=>this.reset()
+    el('reset').onclick=()=>{
+      if (this.wipe) {
+        // The button appears under a tapping finger. Ignore a tap that was already on its way.
+        if (performance.now()-this.wipeAt<800) return
+        this.wipe=false
+        this.progress.clear()
+        return this.reset(1)
+      }
+      this.reset()
+    }
     for(const btn of pad) {
       btn.onpointerdown=e=>{
         e.preventDefault()
@@ -272,12 +303,19 @@ class Garden extends Scene {
 
     this.input.keyboard.on('keydown',e=>{
       if(e.ctrlKey||e.metaKey||e.altKey||e.repeat) return
+      if(this.wipe && !['Space','Enter'].includes(e.code)) {
+        // Only the buttons answer the question. Escape and P keep the game.
+        if(['Escape','KeyP'].includes(e.code)) el('action').click()
+        return
+      }
+      if(e.code==='Digit0') return this.secret()
       if(keys[e.code]) {
         e.preventDefault()
         this.steer(keys[e.code])
       } else if(['KeyP','Escape'].includes(e.code)) this.pause()
       else if(e.code==='KeyM') this.toggleMap()
-      else if(e.code==='KeyR' && (!el('shade').hidden || this.quest.state==='treasure') && !this.travel) this.reset()
+      else if(e.code==='KeyR' && this.quest.state==='treasure' && !this.travel) el('replay').click()
+      else if(e.code==='KeyR' && !el('shade').hidden && !this.travel) this.reset()
       else if(['Space','Enter'].includes(e.code) && document.activeElement.tagName!=='BUTTON') {
         e.preventDefault()
         if(!el('shade').hidden) el('action').click()
@@ -327,6 +365,14 @@ class Garden extends Scene {
       if(event==='apple'||event==='bean') {
         this.fx.push({...g.pos,time:g.time})
         el('status').textContent=snackCount(g)+(g.left?'. '+g.left+' to go.':'. HOME is open!')
+      } else if(event==='pepper') {
+        this.fx.push({...g.pos,time:g.time,text:'Super Worm!'})
+        el('status').textContent='Super Worm! Eat the '+(g.level===6?'birds':'bugs')+' for '+superTime+' seconds.'
+      } else if(event==='munch') {
+        this.fx.push({...g.pos,time:g.time,text:'Yum!'})
+        el('status').textContent='Yum! That one is gone for this try.'
+      } else if(event==='calm') {
+        el('status').textContent='Super Worm time is over. Watch out again.'
       } else if(event==='closed') {
         el('status').textContent='HOME is closed. Find '+g.left+' more '+(g.left===1?'snack':'snacks')+' to open it.'
       } else if(event==='warp') {

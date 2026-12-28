@@ -4,6 +4,17 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-28
+
+### Added
+
+- Super Worm mode. Eat the spicy red pepper in the Garden, Cavern, Grotto or Sky to glow for 8 seconds and eat any beetle, purple bug or diving bird you touch. Eaten creatures stay gone for that try. The pepper returns on every try.
+- A hidden reset. Press 0 five times quickly, or tap the version number in Pause five times, then choose Erase everything to start from a first visit.
+
+### Fixed
+
+- Home no longer offers Play garden after every reload or Pause shortcut. It offers the next maze you have yet to finish, and calls a maze clear only when it is.
+
 ## [0.10.0] - 2026-12-28
 
 ### Changed
@@ -109,7 +120,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Arrow keys, WASD, swipe and on-screen controls, pause, retry and a win screen at HOME.
 - Automated tests and a GitHub Pages build.
 
-[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/polarispixels/worm-quest/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/polarispixels/worm-quest/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/polarispixels/worm-quest/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/polarispixels/worm-quest/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/polarispixels/worm-quest/compare/v0.7.0...v0.8.0

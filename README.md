@@ -4,7 +4,7 @@ Three underground mazes, a sunny Backyard, a Sky maze, a cozy home and a treasur
 
 ## Status
 
-**Version** v0.10.0
+**Version** v0.11.0
 
 **Live** [Play Worm Quest](https://polarispixels.github.io/worm-quest/)
 
@@ -19,8 +19,9 @@ Check the version beside WORM QUEST on any level or open Pause.
 - From the starting position, Up takes the first opening to the left. Down heads toward the lower tunnels.
 - Apples and golden beans each add one bean. The apple counter tracks apples eaten. Each snack counts once, even after a catch or replay. Each maze has its own Golden Apple. Collect all 3 apples and 8 beans in the Garden, 4 apples and 9 beans in the Crystal Cavern, 5 apples and 10 beans in the Mushroom Grotto, 6 apples and 9 beans in the Backyard, or 6 apples and 10 beans in Sky. Take as many tries as you like. The HOME door stays closed, with a padlock and the number of snacks left, until you find them all. Pause shows progress in the current maze. The map shows each collection. Home shows the combined totals and the maze you can replay.
 - Follow a path into a dark hole to hide automatically. Wait safely as long as you like, then follow the arrow to emerge.
+- Eat the spicy red pepper to become a **Super Worm** for 8 seconds. A Super Worm eats any beetle, purple bug or diving bird it touches, and that creature stays gone for the rest of the try. Watch the timer bar above the worm. It turns yellow and the glow blinks when 2 seconds are left. The pepper comes back on every try and does not count as a snack. The Garden, Cavern, Grotto and Sky each have one. Nets and sprinklers still stop a Super Worm.
 - Nets, bugs, sprinkler jets and diving birds end the attempt. Select Try again or press Enter. Your snacks stay found. Reaching HOME takes you straight into Level 2 with all your snacks.
-- Open the chest with a tap, click, Enter or Space. Discover the crown and treasure map. Tap the open chest to see the shower again. Choose Play garden or press R to restart the garden with your snacks.
+- Open the chest with a tap, click, Enter or Space. Discover the crown and treasure map. Tap the open chest to see the shower again. The Play button and R start the next maze you have yet to finish, or the maze you just left when all of them are done. If Sky is waiting for a beanstalk, they take you to the Backyard.
 - Choose Treasure map or press M. Tap a landmark, or steer with the arrow keys and press Enter or Space to visit. Close the map with × or Escape to return to the same spot. After unlocking the map you can also open it from any maze. A cloud with a question mark hides each place you have yet to reach. Reach HOME in a maze to reveal the next one.
 - Pick **3 Cavern** for a tougher route with three patrolling beetles. Enter a glowing blue spiral to pop out of its twin. Press Left to leave the tunnel, or go back into it to travel in reverse. The plain dark holes still hide you safely.
 - Pick **4 Grotto** to meet the purple lightning bug. It sleeps until you move and gives you a three-second head start. It can turn at junctions, but you are faster. Circle around, hide in a dark hole or take a blue spiral to shake it off. A question mark means it has lost your trail.
@@ -34,7 +35,7 @@ Check the version beside WORM QUEST on any level or open Pause.
 
 Once you reach Home, you can go back there from Pause. Future visits start at Home. Your browser saves each pickup, Home, the map, the beanstalk and completed mazes on this device. Saves from before v0.10.0 keep their checkmarks. A maze with a checkmark stays open for replays. The map shows a maze when it or the stage before it has a checkmark. Sky needs a finished Backyard and a grown stalk. Planting keeps the snack counters and grows the stalk once. Each Golden Apple counts toward your awards at Home and stays on its landmark. Replaying resets movement and bugs, keeping your collection. Reloading ends the current attempt.
 
-There is no account or sync between browsers. Clearing site data removes the save. If storage is unavailable, progress lasts until the page closes or reloads.
+There is no account or sync between browsers. Clearing site data removes the save. To start over on purpose, press 0 five times quickly, or open Pause and tap the version number five times. Then choose Erase everything. Close other Worm Quest tabs first. If storage is unavailable, progress lasts until the page closes or reloads.
 
 ## Run it locally
 
@@ -52,6 +53,7 @@ Tested with Node.js 24.14. From the project folder, run `npm ci` for a clean ins
 - [Crystal Cavern and travel tunnels](docs/decisions/0003-crystal-cavern.md) and [the Grotto chase](docs/decisions/0004-grotto-chase.md)
 - [Backyard and sprinklers](docs/decisions/0005-backyard.md) and [planting](docs/decisions/0006-beanstalk.md)
 - [Sky and swooping birds](docs/decisions/0007-sky.md) and [closed doors and map order](docs/decisions/0008-closed-doors-and-map-order.md)
+- [Super Worm, the next maze at Home and the hidden reset](docs/decisions/0009-super-worm-home-target-and-reset.md)
 - [Environment](.env.example), [licenses and sources](docs/licenses.md) and [art notes](ART.md)
 - [Issues](https://github.com/polarispixels/worm-quest/issues)
 

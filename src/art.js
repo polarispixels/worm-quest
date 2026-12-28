@@ -1,6 +1,6 @@
 // All characters are articulated at draw time. The head follows the route
 // and the body samples the actual distance travelled, including around bends.
-import { directions } from './quest.js'
+import { directions, superTime } from './quest.js'
 const { sin,cos,PI } = Math
 const cocoa='#551c10', ink='#390f0a'
 function paint(c,p,fill,line,w=2) {
@@ -398,7 +398,7 @@ function underground(c,game,t) {
   c.save()
   if (reduced.matches) t=0
   c.globalCompositeOperation='lighter'
-  if (game.chaser) mushroomLights(c,t)
+  if (game.level===4) mushroomLights(c,t)
   else crystalLights(c,t)
   c.globalCompositeOperation='source-over'
   for(const denId of ['westDen','eastDen']) den(c,game.board[denId])
@@ -409,7 +409,7 @@ function underground(c,game,t) {
   }
   if (game.state==='ready') {
     const label=new Path2D()
-    if (game.chaser) {
+    if (game.level===4) {
       c.translate(267,9)
       c.scale(.8,1)
     }
@@ -419,7 +419,7 @@ function underground(c,game,t) {
     c.textAlign='center'
     c.textBaseline='middle'
     c.fillStyle='#11345d'
-    c.fillText(game.chaser?'Outrun the purple bug!':'Blue spirals teleport you!',391,415,393)
+    c.fillText(game.level===4?'Outrun the purple bug!':'Blue spirals teleport you!',391,415,393)
   }
   c.restore()
 }
@@ -614,7 +614,7 @@ function songbird(c,game,i,t) {
   else c.globalAlpha=Math.min(1,7*f.warning)
   c.rotate(diving?-.7*f.u:.12)
   const edge='#35214b'
-  const [base,light]=[['#215cc4','#5bf3ff'],['#9842bf','#ff99eb'],['#ce4240','#ffd543']][i]
+  const [base,light]=[['#215cc4','#5bf3ff'],['#9842bf','#ff99eb'],['#ce4240','#ffd543']][b.kind]
   const feathers=fade(c,-36,19,light,base)
   shape(c,'M-20 -6 Q-54 0 -65 -16 Q-65 2 -52 7 L-61 17 Q-45 25 -16 11Z',feathers,edge,4)
   shape(c,'M5 -9 Q-10 -39 13 -54 Q20 -21 28 -10Z',feathers,edge,4)
@@ -652,6 +652,62 @@ function sky(c,game,t) {
     c.fillStyle='#163365'
     c.fillText('Wait for birds to pass!',541,420,354)
   }
+  c.restore()
+}
+
+// A glossy chili with a curled stem. Its warm glow marks it as a power, not a snack.
+function pepper(c,x,y,t) {
+  if (reduced.matches) t=0
+  c.save()
+  c.translate(x,y+3*sin(t*3))
+  c.globalCompositeOperation='lighter'
+  halo(c,0,2,46+6*sin(t*5),'#ff7a2a8c')
+  c.globalCompositeOperation='source-over'
+  shadow(c,26,8,30)
+  c.rotate(-.18)
+  shape(c,'M-13 -11 C0 -20 17 -13 18 2 C19 17 6 27 -14 29 C-3 20 -3 9 -9 3 C-14 -2 -17 -5 -13 -11Z',
+    fade(c,-18,29,'#ff7a4d','#f02d22','#b5121c'),'#67130c',2.6)
+  shape(c,'M5 -9 Q13 -3 12 9',null,'#ffd2bd',3.5)
+  shape(c,'M-15 -8 Q-4 -18 7 -13 Q-1 -11 -5 -4 Q-11 -9 -15 -8Z',fade(c,-18,-4,'#b9e03a','#4f8c12'),'#2f4d0a',2)
+  shape(c,'M-5 -14 Q-6 -25 2 -29',null,'#2f4d0a',6)
+  shape(c,'M-5 -14 Q-6 -25 2 -29',null,'#79b520',3)
+  c.restore()
+  star(c,x+24,y-22,7+4*sin(t*6),'#fff2c0')
+  star(c,x-25,y+14,5+3*cos(t*6),'#fff2c0')
+}
+
+// The glow, steam and timer of a Super Worm. The glow blinks when two seconds remain.
+function superGlow(c,game,t,front) {
+  const left=game.superLeft
+  if (!left || game.state==='hidden') return
+  const {x,y}=game.pos
+  const blink=left<2 && !reduced.matches ? .45+.55*Math.abs(sin(t*10)) : 1
+  c.save()
+  if (!front) {
+    c.globalAlpha=blink
+    halo(c,x,y,88+(reduced.matches?0:8*sin(t*9)),'#ff3a10d9')
+    c.globalCompositeOperation='lighter'
+    halo(c,x,y,50,'#ffe46ab0')
+    c.restore()
+    return
+  }
+  c.globalAlpha=blink
+  for(let i=0;i<4;i++) {
+    const a=(reduced.matches?0:t*3)+i*PI/2
+    star(c,x+58*cos(a),y+44*sin(a),9,'#fff1a8')
+  }
+  if (!reduced.matches) for(let i=0;i<3;i++) {
+    const rise=(t*1.5+i/3)%1
+    c.globalAlpha=.75*(1-rise)
+    oval(c,x-20+20*i+5*sin(t*4+i),y-44-30*rise,6+5*rise,5+4*rise,'#ffffff')
+  }
+  c.globalAlpha=1
+  const bar=new Path2D()
+  bar.roundRect(x-40,y-84,80,15,7.5)
+  paint(c,bar,'#5b230c','#fff1c8',3)
+  const fill=new Path2D()
+  fill.roundRect(x-37,y-81,Math.max(9,74*left/superTime),9,4.5)
+  paint(c,fill,left<2?'#ffd23e':'#ff5a2a')
   c.restore()
 }
 
@@ -721,9 +777,14 @@ export function draw(c,game,fx,patch) {
     if(r<.55) star(c,s.x+18,y-17,8*sin(r*PI/.55),'#fffed8')
   }
   door(c,game,t)
-  for(const b of game.bugs) bug(c,b,t)
+  if (game.pepper && !game.pepper.eaten) pepper(c,game.pepper.x,game.pepper.y,t)
+  // Beetles tremble while the worm is super.
+  const shake=game.super && !reduced.matches ? 3*sin(t*38) : 0
+  for(const b of game.bugs) bug(c,shake?{...b,x:b.x+shake}:b,t)
   if (game.chaser) hunter(c,game.chaser,t)
+  superGlow(c,game,t,false)
   worm(c,game,t)
+  superGlow(c,game,t,true)
   for(const n of game.nets) ropeNet(c,n.x,n.y,82,70)
   for (const item of fx) {
     const a=(t-item.time)
@@ -739,10 +800,10 @@ export function draw(c,game,fx,patch) {
     c.textAlign='center'
     c.lineWidth=5
     c.strokeStyle='#703409'
-    c.strokeText('+1',item.x-13,y)
+    c.strokeText(item.text || '+1',item.x-(item.text?0:13),y)
     c.fillStyle='#fff5b4'
-    c.fillText('+1',item.x-13,y)
-    snack(c,'bean',item.x+22,y-11,.65,true)
+    c.fillText(item.text || '+1',item.x-(item.text?0:13),y)
+    if (!item.text) snack(c,'bean',item.x+22,y-11,.65,true)
     c.restore()
   }
   if (game.to?.id==='home') {

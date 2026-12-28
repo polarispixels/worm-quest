@@ -116,7 +116,10 @@ export const skyMaze=buildMaze({
   'lower sun tip rim east',
 ])
 
-const birds=[{x:895,y:345,offset:3},{x:900,y:675,offset:0},{x:335,y:180,offset:6}]
+const birds=[{x:895,y:345,offset:3,kind:0},{x:900,y:675,offset:0,kind:1},{x:335,y:180,offset:6,kind:2}]
+// One spicy pepper in each maze with creatures. The Backyard has only sprinklers.
+const peppers={1:[405,255],3:[360,175],4:[460,678],6:[710,430]}
+export const superTime=8
 const boards={1:maze,3:cavernMaze,4:grottoMaze,5:yardMaze,6:skyMaze}
 const sprinklers=[{x:1155,y:345,offset:1.6},{x:745,y:838,offset:4.8}]
 const pairs={blueWest:'blueEast',blueEast:'blueWest'}
@@ -153,12 +156,19 @@ export class Quest {
     ] : [beetle(655,194,452,841,77),beetle(1210,821,906,1415,87)]
     this.trail = Array.from({length:81}, (_,i)=>({x:this.pos.x-2*i,y:this.pos.y}))
     this.events = []
+    // The pepper returns on every try. It is a power, not part of the collection.
+    const spot = peppers[this.level]
+    this.pepper = spot ? {x:spot[0],y:spot[1],eaten:false} : null
+    this.superUntil = null
   }
 
   get apples() { return this.collection.apples }
   // Every pickup is worth one bean, including each apple.
   get beans() { return this.collection.count }
   get left() { return this.collection.total-this.collection.count }
+  // A Super Worm eats any creature it touches. The game clock stops with Pause.
+  get superLeft() { return this.superUntil===null ? 0 : Math.max(0,this.superUntil-this.time) }
+  get super() { return this.superLeft>0 }
   // HOME opens when every snack in this maze has been found, on this try or an earlier one.
   get doorOpen() { return this.collection.golden }
 
@@ -225,6 +235,7 @@ export class Quest {
   visitHome() {
     if (!this.progress.home) return
     this.queue = null
+    this.superUntil = null
     this.level = 2
     this.state = this.progress.map ? 'treasure' : 'room'
     this.enteredAt = this.time
@@ -336,6 +347,10 @@ export class Quest {
   advance(dt) {
     if (['paused','net','caught','soaked','swooped','award'].includes(this.state)) return
     this.time += dt
+    if (this.superUntil!==null && this.time>=this.superUntil) {
+      this.superUntil = null
+      this.events.push('calm')
+    }
     if (this.level === 2) {
       if (this.state === 'opening' && this.time-this.openedAt >= 1.3) {
         this.state = 'treasure'
@@ -364,12 +379,30 @@ export class Quest {
       if (dist(p,this.to) < 0.01) this.arrive()
     }
     if (this.state !== 'running') return
-    if (this.chaser?.catches(p) || this.bugs.some(b => Math.hypot((b.x-p.x)/55,(b.y-p.y)/39) < 1))
-      return this.finish('caught')
-    for (let i=0;i<this.birds.length;i++) {
+    if (this.pepper && !this.pepper.eaten && dist(p,this.pepper) <= 36) {
+      this.pepper.eaten = true
+      this.superUntil = this.time+superTime
+      this.events.push('pepper')
+    }
+    // Each creature a Super Worm touches is gone for the rest of this try.
+    const munch = () => this.events.push('munch')
+    // A Super Worm can eat the hunter even while it sleeps or has lost the trail.
+    if (this.super && this.chaser?.touches(p)) {
+      this.chaser = null
+      munch()
+    } else if (this.chaser?.catches(p)) return this.finish('caught')
+    const touching = this.bugs.filter(b => Math.hypot((b.x-p.x)/55,(b.y-p.y)/39) < 1)
+    if (touching.length) {
+      if (!this.super) return this.finish('caught')
+      this.bugs = this.bugs.filter(b => !touching.includes(b))
+      touching.forEach(munch)
+    }
+    for (let i=this.birds.length-1;i>=0;i--) {
       const b=this.flight(i)
-      if (b.phase==='dive' && Math.hypot((p.x-b.x)/52,(p.y-b.y)/38)<1)
-        return this.finish('swooped')
+      if (b.phase!=='dive' || Math.hypot((p.x-b.x)/52,(p.y-b.y)/38)>=1) continue
+      if (!this.super) return this.finish('swooped')
+      this.birds = this.birds.filter((_,k)=>k!==i)
+      munch()
     }
     if (this.sprinklers.some((s,i)=>Math.abs(s.x-p.x)<55 && Math.abs(s.y-p.y)<49 && this.spray(i)==='wet'))
       return this.finish('soaked')

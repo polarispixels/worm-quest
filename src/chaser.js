@@ -73,7 +73,9 @@ export class Chaser {
     }
   }
 
+  touches(worm) { return distance(this,worm)<50 }
+
   catches(worm) {
-    return !this.headStart && !this.lost && distance(this,worm)<50
+    return !this.headStart && !this.lost && this.touches(worm)
   }
 }

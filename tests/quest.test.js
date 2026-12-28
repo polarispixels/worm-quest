@@ -1119,3 +1119,212 @@ test('passing the Sky gate does not mention the door, and a late turn into it is
   assert.equal(late.at.id,'east')
   assert.equal(late.level,6)
 })
+
+// Stop the worm at a spot on a path so pickups and bugs can be checked in place.
+function park(g,x,y) {
+  g.to=null
+  g.queue=null
+  g.pos={x,y}
+}
+function spice(g) {
+  if (g.state==='ready') g.steer('left')
+  park(g,g.pepper.x,g.pepper.y)
+  g.events.length=0
+  g.tick(1/60)
+  assert.ok(g.super,'Super Worm in level '+g.level)
+}
+
+test('each bug maze has one pepper on a path, clear of snacks, nets and the first steps',()=>{
+  const makers={1:()=>new Quest(),3:cavern,4:grotto,5:yard,6:sky}
+  for (const [level,make] of Object.entries(makers)) {
+    const g=make()
+    if (level==='5') {
+      assert.equal(g.pepper,null)
+      continue
+    }
+    const {x,y}=g.pepper
+    const onEdge=Object.values(g.board).some(a=>Object.values(a.ways).some(b=>
+      (a.x===b.x && a.x===x && y>Math.min(a.y,b.y) && y<Math.max(a.y,b.y)) ||
+      (a.y===b.y && a.y===y && x>Math.min(a.x,b.x) && x<Math.max(a.x,b.x))))
+    assert.ok(onEdge,'pepper on a path in level '+level)
+    for (const s of [...g.snacks,...g.nets,g.board.start,g.board.home])
+      assert.ok(Math.hypot(s.x-x,s.y-y)>80,'pepper has room in level '+level)
+  }
+})
+
+test('a pepper starts eight seconds of Super Worm, pause freezes it and it ends with a warning',()=>{
+  const store=memory()
+  const g=new Quest(new Progress(store))
+  assert.equal(g.super,false)
+  const saved=store.getItem(saveKey)
+  spice(g)
+  assert.deepEqual(g.events,['pepper'])
+  assert.ok(g.pepper.eaten)
+  assert.ok(Math.abs(g.superLeft-8)<.05)
+  assert.equal(store.getItem(saveKey),saved)
+  assert.deepEqual([g.beans,g.left],[0,11])
+  park(g,405,300)
+  g.pause()
+  g.tick(30)
+  g.pause()
+  assert.ok(Math.abs(g.superLeft-8)<.05)
+  g.events.length=0
+  g.tick(7.9)
+  assert.ok(g.super)
+  assert.deepEqual(g.events,[])
+  g.tick(.2)
+  assert.equal(g.super,false)
+  assert.equal(g.superLeft,0)
+  assert.deepEqual(g.events,['calm'])
+  // The pepper is back on the next try. It is not part of the collection.
+  const retry=new Quest(g.progress)
+  assert.equal(retry.pepper.eaten,false)
+  assert.equal(retry.super,false)
+})
+
+test('a Super Worm eats beetles for the rest of the try, and they bite again afterward',()=>{
+  const g=new Quest()
+  follow(g,'crossroads west westGate fern leaf apple root fork')
+  g.steer('up')
+  until(g,()=>g.super)
+  follow(g,'high')
+  g.events.length=0
+  g.steer('right')
+  until(g,()=>g.bugs.length===1)
+  assert.equal(g.state,'running')
+  assert.deepEqual(g.events,['munch'])
+  assert.equal(g.bugs[0].y,821)
+  g.tick(9)
+  assert.equal(g.super,false)
+  assert.equal(g.bugs.length,1)
+  const b=g.bugs[0]
+  park(g,b.x,b.y)
+  g.tick(1/60)
+  assert.equal(g.state,'caught')
+  assert.equal(new Quest(g.progress).bugs.length,2)
+})
+
+test('nets still catch a Super Worm',()=>{
+  const g=new Quest()
+  spice(g)
+  park(g,g.nets[0].x,g.nets[0].y)
+  g.tick(1/60)
+  assert.equal(g.state,'net')
+})
+
+test('a Super Worm eats the Grotto hunter and a diving bird, one try at a time',()=>{
+  const g=grotto()
+  spice(g)
+  g.tick(4)
+  assert.ok(g.chaser)
+  park(g,g.chaser.x,g.chaser.y)
+  g.events.length=0
+  g.tick(1/60)
+  assert.equal(g.chaser,null)
+  assert.equal(g.state,'running')
+  assert.deepEqual(g.events,['munch'])
+  g.tick(20)
+  assert.equal(g.state,'running')
+  assert.ok(grotto().chaser)
+
+  const s=sky()
+  s.steer('left')
+  until(s,()=>s.flight(0).phase==='shadow' && s.flight(0).warning>.6)
+  spice(s)
+  park(s,s.birds[0].x,s.birds[0].y)
+  s.events.length=0
+  const others=s.birds.slice(1)
+  until(s,()=>s.birds.length===2)
+  assert.equal(s.state,'running')
+  assert.deepEqual(s.events,['munch'])
+  assert.deepEqual(s.birds,others)
+  assert.equal(sky().birds.length,3)
+  // Without the pepper the same spot is a swoop.
+  const plain=sky()
+  plain.steer('left')
+  park(plain,plain.birds[0].x,plain.birds[0].y)
+  until(plain,()=>plain.state!=='running')
+  assert.equal(plain.state,'swooped')
+})
+
+test('Home points at the first open maze without a checkmark, or the last maze played',()=>{
+  const p=new Progress(memory())
+  assert.equal(p.next(1),1)
+  p.unlockHome()
+  assert.equal(p.next(1),1)
+  p.unlockMap()
+  assert.equal(p.next(1),3)
+  p.unlockHome(3)
+  assert.equal(p.next(3),4)
+  p.unlockHome(4)
+  p.unlockHome(5)
+  // Sky waits for the vine, so Home offers the Backyard and its soil, even after a reload.
+  assert.equal(p.next(5),5)
+  assert.equal(p.next(1),5)
+  p.collect('west',p.yard)
+  p.plant()
+  assert.equal(p.next(5),6)
+  p.unlockHome(6)
+  assert.equal(p.next(4),4)
+  assert.equal(new Quest(p,p.next(4)).level,4)
+})
+
+test('starting over erases snacks, awards, the map and the vine, here and in the save',()=>{
+  const store=memory()
+  const p=feast(new Progress(store))
+  p.unlockHome()
+  p.unlockMap()
+  p.unlockHome(3)
+  p.collect('west',p.yard)
+  p.unlockHome(4)
+  p.plant()
+  const other=new Progress(store)
+  assert.ok(other.stalk && other.garden.golden)
+  p.clear()
+  for (const fresh of [p,new Progress(store)]) {
+    assert.deepEqual([fresh.beans,fresh.apples,fresh.home,fresh.map,fresh.stalk],[0,0,false,false,false])
+    assert.deepEqual([1,2,3,4,5,6].filter(n=>fresh.shown(n)),[1])
+    assert.equal(new Quest(fresh,3).level,1)
+  }
+  assert.equal(new Quest(p).left,11)
+  // Play continues normally after a reset, and works without storage too.
+  assert.ok(p.collect('hill'))
+  assert.equal(new Progress(store).garden.count,1)
+  const loose=feast(new Progress())
+  loose.clear()
+  assert.equal(loose.beans,0)
+})
+
+test('a Super Worm eats the hunter even after it has lost the trail, and the timer stops at Home',()=>{
+  const g=grotto()
+  follow(g,'fork low trail moss westDen')
+  g.steer('right')
+  g.tick(.2)
+  assert.ok(g.chaser.lost>0)
+  spice(g)
+  park(g,g.chaser.x,g.chaser.y)
+  g.tick(1/60)
+  assert.equal(g.chaser,null)
+  assert.equal(g.state,'running')
+  // Without the pepper a searching hunter is harmless, as before.
+  const plain=grotto()
+  follow(plain,'fork low trail moss westDen')
+  plain.tick(9) // The pepper on the way wears off in the den.
+  assert.equal(plain.super,false)
+  plain.steer('right')
+  plain.tick(.2)
+  park(plain,plain.chaser.x,plain.chaser.y)
+  plain.tick(1/60)
+  assert.equal(plain.state,'running')
+  assert.ok(plain.chaser)
+  const home=new Quest(feast(new Progress()))
+  spice(home)
+  home.visitHome()
+  assert.equal(home.progress.home,false)
+  home.progress.unlockHome()
+  home.visitHome()
+  home.events.length=0
+  home.tick(10)
+  assert.equal(home.super,false)
+  assert.deepEqual(home.events,[])
+})
